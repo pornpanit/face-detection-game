@@ -68,7 +68,8 @@ MariaDB cleanup/export code — the web exports above replace them. `e2e_session
 
 1. Admin → "🧪 Hide all existing sessions" (hides test plays)
 2. Replays are allowed — filter `is_replay` in analysis exports
-3. Event QR codes: `/home/lab/face-detection/make_qr.py [primary_url]` → `qr/qr_primary.png` (print BIG,
+3. Event Pool: 13,960 images (real 2,000 · sg1 4,000 · sg3 4,000 · diffusion 3,928 — Female diffusion is 100% of dataset availability)
+QR codes: `/home/lab/face-detection/make_qr.py [primary_url]` → `qr/qr_primary.png` (print BIG,
    same morning — quick-tunnel URL changes on restart) + `qr/qr_backup.png` (ngrok domain, print small)
 4. Ubuntu will NOT auto-reboot for updates (protects the quick-tunnel URL); apply updates manually when convenient
 3. Print QR code → **final URL** (see domain section)
