@@ -45,8 +45,13 @@ TARS = {
 MODEL_SOURCE = {"sg1": "gan", "sg2": "gan", "sg3": "gan",
                 "sd15": "diffusion", "sd21": "diffusion", "sd3": "diffusion",
                 "sdxl": "diffusion", "flux": "diffusion", "ffhq": "real"}
-TARGET_PER_GENDER = {"sg1": 675, "sg3": 675, "sd15": 270, "sd21": 270,
-                     "sd3": 270, "sdxl": 270, "flux": 270}
+# per (model, gender) pool targets; availability caps below target when a cell is exhausted
+TARGETS = {("sg1", "Male"): 2000, ("sg1", "Female"): 2000,
+           ("sg3", "Male"): 2000, ("sg3", "Female"): 2000,
+           ("sd15", "Male"): 600, ("sd21", "Male"): 600, ("sd3", "Male"): 600,
+           ("sdxl", "Male"): 600, ("flux", "Male"): 600,
+           ("sd15", "Female"): 270, ("sd21", "Female"): 270, ("sd3", "Female"): 270,
+           ("sdxl", "Female"): 270, ("flux", "Female"): 270}
 PRACTICE_PER_CELL = 2
 SEED = 20261103
 
@@ -116,9 +121,9 @@ def cmd_topup_prep():
     with open(CAND, newline="", encoding="utf-8") as f:
         cands = list(csv.DictReader(f))
     done = set()
-    if LABELED.exists():
-        with open(LABELED, newline="", encoding="utf-8") as f:
-            done = {r["cand_id"] for r in csv.DictReader(f)}
+    for lab_file in (REPO / "data/pipeline").glob("candidates*_labeled.csv"):
+        with open(lab_file, newline="", encoding="utf-8") as f:
+            done |= {r["cand_id"] for r in csv.DictReader(f)}
     todo = [r for r in cands if r["cand_id"] not in done]
     out = REPO / "data/pipeline/candidates_topup.csv"
     with open(out, "w", newline="", encoding="utf-8") as f:
@@ -165,7 +170,7 @@ def cmd_assemble():
     rng = random.Random(SEED)
     fake_rows = []
     for (src_model, gender), rows in sorted(passed.items()):
-        n = min(TARGET_PER_GENDER.get(src_model, 270), caps[(src_model, gender)])
+        n = min(TARGETS.get((src_model, gender), 270), caps[(src_model, gender)])
         n -= n % 2
         rng.shuffle(rows)
         practice = rows[:PRACTICE_PER_CELL]
