@@ -15,3 +15,9 @@ data/pipeline/scm_cred.json
 data/pipeline/git_remote.txt
 data/pipeline/pubcred.json
 data/pipeline/pubprofile.xml
+
+# local build intermediates (Session 18)
+data/raw/
+data/pipeline/candidates_*.csv
+data/pipeline/processed_report_*.csv
+dataset_extract/

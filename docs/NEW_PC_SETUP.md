@@ -1,5 +1,60 @@
 # Setting up a new PC for this project
 
+## A. Lab PC setup (Linux — the CURRENT production path, 2026-11-03)
+
+The game runs entirely on the lab PC: nginx + PHP-FPM + PostgreSQL + two tunnels.
+
+### 1. System packages
+```bash
+sudo apt install -y git curl unzip build-essential pigz python3-venv python3-pip \
+    php-fpm php-cli php-pgsql php-mbstring php-xml php-curl php-zip php-intl \
+    nginx postgresql postgresql-contrib
+# cloudflared from Cloudflare's repo; ngrok from ngrok's apt repo (authtoken required)
+```
+
+### 2. PostgreSQL (two isolated databases — mirrors the research/prize split)
+```bash
+sudo -u postgres psql <<< "CREATE ROLE facedetect LOGIN PASSWORD '...';
+                          CREATE ROLE prize_admin LOGIN PASSWORD '...';
+                          CREATE DATABASE facedetect OWNER facedetect;
+                          CREATE DATABASE facedetect_prize OWNER prize_admin;"
+psql -h 127.0.0.1 -U facedetect -d facedetect -f config/schema.pg.sql     # base
+psql -h 127.0.0.1 -U facedetect -d facedetect -f config/schema.v2.pg.sql # model + player context
+psql -h 127.0.0.1 -U prize_admin -d facedetect_prize -f config/schema.pg-prize.sql
+```
+Credentials + admin password: `/home/lab/face-detection/secrets/db_credentials.json`
+(600/640 perms) and injected into PHP via `env[...]` in the php-fpm pool.
+
+### 3. Python pipeline environment (once)
+```bash
+python3 -m venv /home/lab/face-detection/venv
+/home/lab/face-detection/venv/bin/pip install "opencv-python-headless>=4.12,<5" \
+    Pillow imagehash numpy "qrcode[pil]"
+# models (once): data/models/{face_detection_yunet.onnx, gender_deploy.prototxt, gender_net.caffemodel}
+# YuNet: opencv_zoo; gender net: GilLevi/AgeGenderDeepLearning (gender_net_definitions/deploy.prototxt)
+```
+⚠️ OpenCV 5.x dropped the Caffe reader — keep opencv < 5.
+
+### 4. Serving + tunnels
+- nginx site: root `public/`, ports 80 + 8090 (8090 keeps the repo's scripts unchanged),
+  php files → php8.5-fpm.sock, `/assets|css|js` cached 7d.
+- systemd services (auto-start): `nginx php8.5-fpm postgresql cloudflared-quick ngrok-static`.
+- Helpers: `/home/lab/face-detection/event_url.sh` (current URLs), `make_qr.py` (booth QRs).
+
+### 5. Pool rebuild from PreSocial tars
+`scripts/build_event_pool.py` — see README "Rebuilding / extending the image pool".
+Tars stay compressed on disk; the builder extracts one at a time and deletes after sampling.
+
+### 6. Verify
+```bash
+curl http://127.0.0.1/api/health.php          # {"ok":true}
+python3 scripts/e2e_session7.py               # 9/9
+```
+
+---
+
+## B. Original notebook setup (Windows — LEGACY, kept for history)
+
 Everything needed to run the stimulus pipeline and redeploy the game from a
 fresh machine (Windows; the same steps work on macOS/Linux with path changes).
 

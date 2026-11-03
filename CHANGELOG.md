@@ -4,6 +4,49 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-03 — Session 18: Postgres migration + model-aware pool + local hosting (lab PC)
+
+### Migration — Azure/MySQL → lab PC (Ubuntu 26.04) + PostgreSQL 18
+- **Full stack on the lab PC**: nginx (80/8090) -> php8.5-fpm -> PostgreSQL 18
+  (dbs `facedetect` + `facedetect_prize`, roles `facedetect`/`prize_admin`,
+  tuned 16GB shared_buffers / 96GB cache; nightly 02:30 pg_dump, 14-day retention).
+- **All 11 PHP endpoints ported** MySQL→Postgres (schema.pg.sql + schema.v2.pg.sql):
+  ON DUPLICATE KEY→ON CONFLICT, RAND()→random(), INTERVAL→make_interval,
+  CURDATE/HOUR/TIMESTAMPDIFF→CURRENT_DATE/EXTRACT, SUM(bool)→CASE, SQLSTATE 23xx.
+  e2e_session7.py passes 9/9 (cleanup adapted: Windows mariadb.exe → psql).
+- **Public URLs** (all outbound-only tunnels; zero open inbound ports, UFW LAN-only):
+  - ngrok static domain (permanent, friend-testing link) — systemd `ngrok-static`
+  - Cloudflare quick tunnel (event primary, URL changes on restart) — systemd `cloudflared-quick`
+  - `event_url.sh` + `make_qr.py` for event-day QR generation
+  - Ubuntu auto-reboot disabled (protects the quick-tunnel URL)
+- Old repo/main + Azure site untouched (Azure = last-resort fallback QR).
+
+### Schema v2 — model-aware + player context (merged from EVENT_PARALLEL_WEB_PLAN)
+- `images.model` (sg1/sg2/sg3/sd15/sd21/sd3/sdxl/flux/ffhq) + 3-level `source`
+  (real/gan/diffusion; old sd15 source → diffusion+sd15); backfilled pool + idx_model.
+- `trials.model` (from server-resolved plan, never client input) + idx_image.
+- `sessions.device_type` (phone/tablet/computer — client classify incl. iPadOS
+  masquerade) + `viewport_start`/`viewport_end` (signup / finish+quit, retry-safe).
+- **Model-stratified plans**: claim_cell(source, model, gender) with family fallback;
+  generate_plan cycles GAN sg1/2/3 (one per model per round) and 5 diffusion models
+  (no repeat within a cycle); every item carries type+model; old pools never fail.
+- **One-play lock REMOVED** (user decision): replays allowed; `repeat_tag` still
+  recorded and exports derive `is_replay` so research can filter first-time plays.
+- Admin: Device pie + device column; exports add device_type/viewports/is_replay/model.
+- Admin password rotated; stored in php-fpm env + the lab PC secrets file, never in git.
+
+### New 7-model pool (from local PreSocial tars)
+- `scripts/build_event_pool.py`: per-tar extract→sample→stage→delete pipeline reusing
+  sample_candidates/label_gender/process_images/qa_pool(framing_ok) unmodified;
+  9-col manifest (with model), junk filter (SYNOFILE), psi-stem dedup.
+- Pool: real/ffhq 2,000 reused + sg1/sg3 1,348 each + 5 diffusion models
+  (diffusion top-up run to fill Female cells; see pool_manifest.csv for final counts).
+- DB re-ingest via `DELETE FROM images;` + first session (automatic).
+
+### Repo split
+- New private repo `face-detection-game` (this code, branch postgres-local → main);
+  old repo frozen as the Azure project. Azure workflow removed here.
+
 ## 2026-11-03 — Session 17: Openhouse parallel web — full build & deploy plan documented
 
 ### `docs/EVENT_PARALLEL_WEB_PLAN.md` (new — planning only, no code yet)
@@ -214,7 +257,7 @@ Every change to the system, newest first. Dates are when the work was done.
 - Fanfare: extended to 6-note ascending phrase
 
 ### Admin password
-- Changed from auto-generated to `projectpass99` (Azure app setting, instant).
+- Changed from auto-generated to a strong setting (Azure app setting, instant; value redacted 2026-11-03).
 - `deploy_credentials.json` updated.
 
 ### Verification
