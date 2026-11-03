@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════
    AI DETECTIVE — DIU Digital Forensics theme (spec §7)
    Palette: navy #0B1220 · accent #4DA3FF · reward #E5B95C
-   Fonts:   Detective Manero (EN display) · FH Farmhouse (TH display)
+   Fonts:   Detective Manero (EN display) · Kanit Bold (TH display, OFL)
             Determination (numbers) · system stack (body, Thai-safe)
    RT RULE: trial-screen chrome is STATIC — no animation runs inside
    the response-time window (post-response effects only).
@@ -13,8 +13,10 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "FH Farmhouse";
-  src: url("../assets/fonts/FHFarmhouse.ttf") format("truetype");
+  /* Thai display face (OFL). FH Farmhouse removed: its ่/้ tone-mark glyphs were empty. */
+  font-family: "Kanit";
+  src: url("../assets/fonts/Kanit-Bold.ttf") format("truetype");
+  font-weight: 600 800;
   font-display: swap;
 }
 @font-face {
@@ -37,7 +39,7 @@
   --good: #45C486;
   --cyan: #69B7E8;
   --terminal-font: "Cascadia Code", "Fira Code", "SF Mono", Consolas, monospace;
-  --font-display: "Detective Manero", "FH Farmhouse", "Segoe UI", "Noto Sans Thai", sans-serif;
+  --font-display: "Detective Manero", "Kanit", "Segoe UI", "Noto Sans Thai", sans-serif;
   --font-num: "Determination", "Cascadia Code", Consolas, monospace;
   --body-font: "Inter", "Roboto", "Segoe UI", system-ui, -apple-system,
                "Noto Sans Thai UI", "Noto Sans Thai", sans-serif;
@@ -95,7 +97,7 @@ body.trial-mode .jspsych-content {
 }
 
 /* ---- typography ---- */
-h1, h2 { font-family: var(--body-font); line-height: 1.25; }
+h1, h2 { font-family: var(--body-font); line-height: 1.25; text-wrap: balance; }
 h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .terminal-text { font-family: var(--terminal-font); font-size: .82rem; color: var(--accent); letter-spacing: .1em; }
 
@@ -162,6 +164,7 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 
 /* ═══════════ WELCOME SCREEN ═══════════ */
 .welcome { text-align: center; padding: 10px 0 6px; }
+.welcome-hero { width: min(150px, 34vw); height: auto; margin: 4px auto -6px; display: block; filter: drop-shadow(0 4px 18px rgba(77,163,255,.25)); }
 .diu-emblem { margin: 6px auto 2px; }
 .diu-emblem--sm { margin: 0; }
 .welcome-title {
@@ -170,6 +173,7 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
   font-weight: 700; letter-spacing: .03em; line-height: 1.05;
   color: var(--ink); margin: 4px 0 2px;
   text-shadow: 0 0 30px rgba(77, 163, 255, .25);
+  text-wrap: balance;
 }
 .diu-sub {
   font-family: var(--terminal-font); font-size: .78rem; letter-spacing: .32em;
@@ -182,7 +186,7 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .welcome-p { color: var(--muted); max-width: 36ch; margin: 8px auto; }
 .welcome-ready {
   font-family: var(--font-display); font-size: 1.35rem; color: var(--gold);
-  margin: 14px 0 4px;
+  margin: 14px 0 4px; text-wrap: balance;
 }
 
 /* ═══════════ BRIEFING · HOW-TO DIAGRAMS ═══════════ */
@@ -227,10 +231,18 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .case-folder { flex: 0 0 auto; display: inline-flex; }
 .case-sub {
   font-family: var(--terminal-font); font-size: .76rem; letter-spacing: .16em;
-  text-transform: uppercase; color: var(--gold); margin-top: 2px;
+  text-transform: uppercase; color: var(--gold); margin-top: 2px; text-wrap: balance;
 }
 .howto-mini { display: flex; justify-content: center; margin: 12px 0 4px; }
 .howto-mini .face-fig { width: min(76px, 19vw); }
+
+/* ═══════════ PNG GRAPHICS (assets/gfx) ═══════════ */
+.gfx { height: auto; display: inline-block; vertical-align: middle; }
+.gfx-head { height: 56px; }                 /* accent next to card headings */
+.gfx-file { height: 44px; }                 /* case-file folder art */
+.gfx-badge { height: 64px; }                /* completion / rank badge art */
+.gfx-chip { height: 22px; }                 /* evidence chip icon */
+.gfx-doc { height: 58px; float: right; margin: 0 0 6px 10px; opacity: .9; }
 
 /* ═══════════ TRIAL CHROME (static inside the RT window) ═══════════ */
 .trial-top {
@@ -353,9 +365,10 @@ button.pair-btn img { width: 100%; height: 100%; object-fit: cover; display: blo
   font-family: var(--terminal-font); font-size: .72rem; letter-spacing: .18em;
   text-transform: uppercase; color: var(--accent);
   margin: 18px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+  text-wrap: balance;
 }
 .report-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   gap: 8px; text-align: center;
 }
 .stat-tile {
@@ -460,7 +473,7 @@ a.plain:hover { text-decoration: underline; }
 /* ═══════════ DESKTOP SCALE-UP (readable on computers) ═══════════ */
 @media (min-width: 768px) {
   body { font-size: 17px; }
-  .jspsych-display-element { max-width: 660px; padding: 24px 22px 64px; }
+  .jspsych-display-element { max-width: 760px; padding: 24px 26px 64px; }
   .card { padding: 28px 30px; }
   h2 { font-size: 1.7rem; }
   .q-line { font-size: 1.5rem; }
@@ -475,18 +488,21 @@ a.plain:hover { text-decoration: underline; }
   .face-fig { width: 100px; }
   .trial-top, .ev-bar { width: min(70vw, 460px); }
   #score-card-wrap { max-width: 420px; }
-  .report-grid { grid-template-columns: repeat(3, 1fr); }
+  .welcome-p { max-width: 52ch; font-size: 1.05rem; }
+  .welcome-hero { width: 190px; }
+  .gfx-head { height: 72px; }
+  .gfx-file { height: 52px; }
+  .gfx-badge { height: 84px; }
+  .gfx-doc { height: 74px; }
 }
 @media (min-width: 1200px) {
   body { font-size: 18px; }
-  .jspsych-display-element { max-width: 800px; }
+  .jspsych-display-element { max-width: 1020px; }
   .card { padding: 32px 38px; }
   h2 { font-size: 1.9rem; }
   .stim-single { width: min(34vw, 48dvh, 440px); }
   button.pair-btn { width: min(22vw, 42dvh, 330px); }
   .welcome-title { font-size: 4.2rem; }
-  .welcome-p { font-size: 1.1rem; }
+  .welcome-p { max-width: 56ch; font-size: 1.1rem; }
   #score-card-wrap { max-width: 480px; }
-  .report-grid { grid-template-columns: repeat(5, 1fr); }
-  .report-grid--mini { grid-template-columns: repeat(5, 1fr); }
 }

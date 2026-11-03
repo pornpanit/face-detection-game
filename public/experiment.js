@@ -422,6 +422,10 @@
       <div class="howto-btns"><span class="mini-btn">${T("yes")}</span><span class="mini-btn mini-btn--real">${T("no")}</span></div>
     </div>`;
   }
+  /* decorative PNG art (assets/gfx) — preloaded with the stimulus set */
+  const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
+  const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png", "board.png"];
+
   /* static trial header: case tag + evidence counter + instant progress bar (no animation
      inside the RT window — width is set inline at trial start, CSS adds no transition) */
   function trialHeader(caseTag, n, total) {
@@ -435,7 +439,7 @@
   function evidenceChips(count, label) {
     let chips = "";
     for (let i = 1; i <= count; i++) {
-      chips += `<div class="ev-chip">${svgFolder(30)}<span>0${i}</span></div>`;
+      chips += `<div class="ev-chip">${gfx("fingerprint.png", "gfx-chip")}<span>0${i}</span></div>`;
     }
     return `<div class="ev-chips-wrap"><div class="ev-chips-label">${svgFolder(16)} ${label}</div><div class="ev-chips">${chips}</div></div>`;
   }
@@ -473,7 +477,8 @@
       ...plan.practice.flatMap(p => p.pair ? [p.pair.ai.file, p.pair.real.file] : [p.single.file]),
       ...plan.round1.flatMap(t => [t.ai.file, t.real.file]),
       ...plan.round2.map(t => t.file),
-    ].map(img);
+      ...GFX_FILES.map(f => `${ASSETS}/gfx/${f}`),
+    ].map(f => f.startsWith(ASSETS) ? f : img(f));
     S.bgLoad = Promise.all(files.map(src => new Promise(res => {
       const im = new Image(); im.onload = im.onerror = () => res(); im.src = src;
     })));
@@ -657,7 +662,7 @@
     const welcome = {
       type: jsPsychHtmlButtonResponse,
       stimulus: () => `<div class="welcome">
-        <div class="diu-emblem">${svgEmblem(88)}</div>
+        <img class="welcome-hero" src="${ASSETS}/gfx/detective.png" alt="">
         <h1 class="welcome-title">${T("title")}</h1>
         <div class="diu-sub">${T("welcome_sub")}</div>
         <div class="welcome-rule"></div>
@@ -673,6 +678,7 @@
       type: jsPsychHtmlButtonResponse,
       stimulus: () => `<div class="card briefing-card">
         <div class="case-tag">${T("welcome_sub")}</div>
+        ${gfx("topsecretdocument.png", "gfx-doc")}
         <h2>${T("briefing_h")}</h2>
         <p>${T("briefing_welcome")}</p>
         <div class="howto">
@@ -877,7 +883,7 @@
       stimulus: () => `<div class="card case-intro">
         <div class="case-tag">${T("welcome_sub")}</div>
         <div class="case-file-head">
-          <span class="case-folder">${svgFolder(34)}</span>
+          <span class="case-folder">${gfx("file.png", "gfx-file")}</span>
           <div>
             <h2>${T(tagKey)}</h2>
             <div class="case-sub">${T(subKey)}</div>
@@ -899,7 +905,8 @@
       ...plan.practice.flatMap(p => p.pair ? [p.pair.ai.file, p.pair.real.file] : [p.single.file]),
       ...plan.round1.flatMap(t => [t.ai.file, t.real.file]),
       ...plan.round2.map(t => t.file),
-    ].map(img);
+      ...GFX_FILES.map(f => `${ASSETS}/gfx/${f}`),
+    ].map(f => f.startsWith(ASSETS) ? f : img(f));
     if (S.bgLoad) S.bgLoad.then(() => { S.bgDone = true; });
     timeline.push({
       timeline: [{
@@ -943,7 +950,7 @@
         stimulus: () => `<div class="card case-intro">
           <div class="case-tag">${T("welcome_sub")}</div>
           <div class="done-head">
-            <span class="case-folder">${svgFolder(34)}</span>
+            <span class="case-folder">${gfx("detectivebadge.png", "gfx-badge")}</span>
             <div><h2>${T("inv1_done_h")}</h2></div>
           </div>
           <p>${T("inv1_done_p1")}</p>
@@ -990,7 +997,7 @@
         stimulus: () => `<div class="card case-intro">
           <div class="case-tag">${T("welcome_sub")}</div>
           <div class="done-head">
-            <span class="case-folder">${svgFolder(34)}</span>
+            <span class="case-folder">${gfx("board.png", "gfx-badge")}</span>
             <div><h2>${T("case_closed_h")}</h2></div>
           </div>
           <div class="classified-stamp">CASE CLOSED</div>
@@ -1174,6 +1181,7 @@
               <span class="dp-note">${T("dp_bonus_note")}</span>
             </div>
             <div class="rank-block">
+              ${gfx("detectivebadge.png", "gfx-file")}
               <span class="rank-stars">${"★".repeat(rank.num)}${"☆".repeat(5 - rank.num)}</span>
               <span class="rank-name">${T(rank.key)}</span>
               <span class="dp-label">${T("lbl_rank")}</span>

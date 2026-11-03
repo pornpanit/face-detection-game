@@ -4,6 +4,38 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-03 — Session 19b: Thai font fix, desktop layout widening, PNG art pass
+
+### Thai display font fixed (user-reported missing text)
+- **Root cause**: FH Farmhouse DEMO's ่/้ (mai ek / mai tho) tone-mark glyphs are EMPTY —
+  in the cmap but no outlines, so every Thai word with ่/้ silently lost its marks
+  (verified with fontTools; font also lacks mark positioning).
+- **Fix (option B)**: FH Farmhouse removed everywhere; **Kanit Bold** (Google Fonts, OFL,
+  176 KB) bundled at `assets/fonts/Kanit-Bold.ttf` as the Thai display face — glyph test:
+  56/56 Thai chars present WITH outlines + GPOS mark positioning. Display stack now
+  `Detective Manero (Latin) → Kanit (Thai) → system`.
+
+### Desktop layout widened (user-reported early wrapping + big side margins)
+- Container max-width: 660→**760px** @≥768, 800→**1020px** @≥1200.
+- `.welcome-p` 36ch → 52/56ch on desktop; `text-wrap: balance` on h2, case-sub,
+  report-sec, welcome headings; report stat grid → auto-fit tiles (no more fixed
+  5-column cramping). Trial screens unchanged (already full-viewport).
+
+### Detective PNG art (user-supplied assets → `assets/gfx/`, downscaled ≤640px)
+- Welcome: `detective.png` hero · Briefing: `topsecretdocument.png` accent ·
+  Case intros: `file.png` · Evidence chips: `fingerprint.png` icons ·
+  Inv-01 complete: `detectivebadge.png` · CASE CLOSED: `board.png` ·
+  Report rank block: `detectivebadge.png` · live.html hero: `face-viewfinder.png` +
+  `shoe-prints.png`. All added to the per-session preload set (no mid-flow pop-in).
+  Heavy originals (paper.png 2 MB, magnifying glass 689 KB) not used.
+
+### Verification
+- Kanit glyph completeness confirmed via fontTools (cmap + outline + GPOS).
+- `node --check` clean; all pages/fonts/gfx 200 via nginx; `e2e_session7.py` 9/9 PASS.
+- Asset versions bumped to ?v=15; FHFarmhouse.ttf removed from repo.
+
+---
+
 ## 2026-11-03 — Session 19: DIU detective story, gamification & UI/UX (spec: Story/Gamification v1)
 
 ### Story structure (Phase 1)
