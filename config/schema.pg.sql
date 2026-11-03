@@ -1,6 +1,7 @@
 -- AI-detect experiment schema (PostgreSQL)
 -- Research DB: sessions, trials, images   |  Prize DB: prize_contacts (isolated credentials)
 -- Load as the app role:  psql -h 127.0.0.1 -U facedetect -d facedetect -f schema.pg.sql
+-- THEN (fresh AND existing DBs): psql ... -f schema.v2.pg.sql  (model + player context, idempotent)
 -- Prize:                 psql -h 127.0.0.1 -U prize_admin -d facedetect_prize -f schema.pg.sql (section below)
 -- MySQL ENUMs -> TEXT + CHECK (easier to extend), AUTO_INCREMENT -> IDENTITY, DATETIME -> TIMESTAMP.
 

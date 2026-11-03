@@ -12,13 +12,17 @@ if (($_COOKIE['aidtect_admin'] ?? '') !== hash('sha256', $pw . '|aidtect')) {
 
 $type = $_GET['type'] ?? '';
 $queries = [
-    'sessions' => "SELECT session_id, lang, birth_year, cohort, gender, device, screen, alias,
+    'sessions' => "SELECT session_id, lang, birth_year, cohort, gender, device, device_type,
+                           screen, viewport_start, viewport_end, alias,
+                           (repeat_tag <> '' AND EXISTS (SELECT 1 FROM sessions s2
+                                WHERE s2.repeat_tag = sessions.repeat_tag
+                                  AND s2.created_at < sessions.created_at)) AS is_replay,
                           familiarity_1, familiarity_2, familiarity_3, familiarity_4,
                           familiarity_5, familiarity_6, familiarity_7, familiarity_8,
                           completed, created_at, finished_at
                    FROM sessions WHERE consent = 1 AND is_test = 0 ORDER BY created_at",
     'trials' => "SELECT t.session_id, t.round, t.trial_index, t.image_id, t.pair_image_id,
-                        t.image_type, t.response, t.correct, t.rt_ms, t.created_at
+                        t.image_type, t.model, t.response, t.correct, t.rt_ms, t.created_at
                  FROM trials t JOIN sessions s ON s.session_id = t.session_id
                  WHERE s.consent = 1 AND s.is_test = 0 AND t.round IN ('1','2')
                  ORDER BY t.session_id, t.round, t.trial_index",

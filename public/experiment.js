@@ -463,7 +463,7 @@
     const finalize = async (consentVal) => {
       try {
         await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "consent", consent: consentVal });
-        await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit" });
+        await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit", viewport_end: viewportNow() });
       } catch {}
       exitPage();
     };
@@ -540,7 +540,7 @@
         };
         try {
           await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "survey", ...f });
-          await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit" });
+          await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit", viewport_end: viewportNow() });
         } catch {}
         exitPage();
       };
@@ -649,6 +649,17 @@
     jsPsych.run([langTrial, intro, demographics]).then(() => { if (!S.quitRequest) prepareScreen(); });
   }
 
+  // ── player context: device class + dynamic viewport (schema v2) ──
+  const deviceType = () => {
+    const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+    const smallSide = Math.min(screen.width, screen.height);
+    if (/iPad|Tablet/.test(ua)) return "tablet";
+    if (/Macintosh/.test(ua)) return touch ? "tablet" : "computer"; // iPadOS 13+ masquerades as Mac
+    if (/Mobi|iPhone|iPod/.test(ua)) return smallSide >= 768 ? "tablet" : "phone";
+    return "computer";
+  };
+  const viewportNow = () => `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio || 1}`;
+
   async function prepareScreen() {
     const render = (html) => { gameRoot.innerHTML = `<div class="jspsych-content">${html}</div>`; scrollTop(); };
     render(`<div class="card"><h2>${T("loading")}</h2><p class="hint">${T("prep_sub")}</p></div>`);
@@ -656,6 +667,7 @@
       const res = await postJSON(`${API}/session.php`, {
         lang: S.lang, birth_year: S.birth_year, gender: S.gender, alias: S.alias,
         device: navigator.userAgent.slice(0, 250), screen: `${screen.width}x${screen.height}`,
+        device_type: deviceType(), viewport_start: viewportNow(),
         repeat_tag: rtTag.ensure(),
       });
       if (res && res.ok) {
@@ -665,7 +677,6 @@
         return;
       }
       if (res && res.error === "alias_taken") return renameScreen(render);
-      if (res && res.error === "already_played") return playedScreen();
       throw new Error("bootstrap failed");
     } catch (e) {
       render(`<div class="card"><h2>${T("prep_err")}</h2><p class="hint">${T("prep_retry")}</p>
@@ -973,7 +984,7 @@
         scrollTop();
         SoundFX.play("fanfare");
         // mark session as finished (always fires, regardless of consent)
-        postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish" }).catch(() => {});
+        postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }).catch(() => {});
         const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
         const pct = sc && sc.total ? Math.round((100 * sc.correct) / sc.total) : 0;
         countUp(document.getElementById("score"), pct, 1400);

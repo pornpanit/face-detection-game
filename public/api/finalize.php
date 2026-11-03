@@ -57,11 +57,14 @@ try {
             json_out(['ok' => true]);
 
         case 'finish':
-            $db->prepare("UPDATE sessions SET completed = 1, finished_at = NOW() WHERE session_id = ?")->execute([$sid]);
-            json_out(['ok' => true]);
-
         case 'quit':
-            $db->prepare("UPDATE sessions SET completed = 0, finished_at = NOW() WHERE session_id = ?")->execute([$sid]);
+            // viewport_end: first capture wins — a retry never overwrites it
+            $vp = (string) ($in['viewport_end'] ?? '');
+            if (!preg_match('/^\d{1,4}x\d{1,4}@\d(\.\d+)?$/', $vp)) $vp = '';
+            $db->prepare("UPDATE sessions SET completed = ?, finished_at = NOW(),
+                          viewport_end = COALESCE(NULLIF(?, ''), viewport_end)
+                          WHERE session_id = ?")
+               ->execute([$action === 'finish' ? 1 : 0, $vp, $sid]);
             json_out(['ok' => true]);
 
         default:

@@ -34,6 +34,7 @@ try {
             $p = $item['pair'];
             $isAi = ($p['ai']['id'] === $imageId);
             $type = $isAi ? 'gan' : 'real';                          // tapped face's type
+            $model = $isAi ? ($p['ai']['model'] ?? '') : ($p['real']['model'] ?? '');
             $response = $isAi ? 1 : 0;
             $correct = $isAi ? 1 : 0;
             $pair = ($isAi ? $p['real']['id'] : $p['ai']['id']);
@@ -42,6 +43,7 @@ try {
             $response = (int) ($in['response'] ?? -1);
             if ($response !== 0 && $response !== 1) json_out(['ok' => false, 'error' => 'response'], 400);
             $type = $s['type'];
+            $model = $s['model'] ?? '';
             $correct = (($type !== 'real') === ($response === 1)) ? 1 : 0;
             $pair = null;
             $imageId = $s['id'];
@@ -54,6 +56,7 @@ try {
         $isReal = ($p['real']['id'] === $imageId);
         if (!$isAi && !$isReal) json_out(['ok' => false, 'error' => 'image_not_in_trial'], 400);
         $type = $isAi ? $p['ai']['type'] : 'real';
+        $model = $isAi ? ($p['ai']['model'] ?? '') : ($p['real']['model'] ?? '');
         $correct = $isAi ? 1 : 0;                                          // must tap the AI face
         $pair = $isAi ? $p['real']['id'] : $p['ai']['id'];
         $response = $isAi ? 1 : 0;
@@ -63,19 +66,20 @@ try {
         $response = (int) ($in['response'] ?? -1);
         if ($response !== 0 && $response !== 1) json_out(['ok' => false, 'error' => 'response'], 400);
         $type = $item['type'];
+        $model = $item['model'] ?? '';
         $correct = (($type !== 'real') === ($response === 1)) ? 1 : 0;
         $pair = null;
         $imageId = $item['id'];
     }
 
     $ins = $db->prepare(
-        "INSERT INTO trials (session_id, round, trial_index, image_id, pair_image_id, image_type,
+        "INSERT INTO trials (session_id, round, trial_index, image_id, pair_image_id, image_type, model,
                              response, correct, rt_ms, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,NOW())
+         VALUES (?,?,?,?,?,?,?,?,?,?,NOW())
          ON CONFLICT (session_id, round, trial_index) DO UPDATE SET
            image_id=EXCLUDED.image_id, pair_image_id=EXCLUDED.pair_image_id, image_type=EXCLUDED.image_type,
-           response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
-    $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $response, $correct, $rt]);
+           model=EXCLUDED.model, response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
+    $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $model, $response, $correct, $rt]);
     json_out(['ok' => true, 'correct' => null]);   // correctness NEVER revealed to client
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);

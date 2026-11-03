@@ -63,119 +63,144 @@ function cohort_of(int $year): string {
     return 'other';
 }
 
-/** Idempotent ingest of the deployed pool manifest into images. */
+/** Idempotent ingest of the deployed pool manifest into images.
+ *  Accepts both formats: old 8-col (source real|gan|sd15, mapped to the 3-level
+ *  source + model) and new 9-col with an explicit model column. */
 function ensure_images_ingested(PDO $db): void {
     $n = (int) $db->query("SELECT COUNT(*) FROM images")->fetchColumn();
     if ($n > 0) return;
     $path = cfg()['manifest'];
     if (!is_file($path)) json_out(['ok' => false, 'error' => 'manifest_missing'], 500);
-    $st = $db->prepare("INSERT INTO images (image_id,file,source,psi,gender,gender_conf,role,phash)
-                        VALUES (?,?,?,?,?,?,?,?)
+    $legacy = ['real' => ['real', 'ffhq'], 'gan' => ['gan', 'sg2'], 'sd15' => ['diffusion', 'sd15']];
+    $st = $db->prepare("INSERT INTO images (image_id,file,source,model,psi,gender,gender_conf,role,phash)
+                        VALUES (?,?,?,?,?,?,?,?,?)
                         ON CONFLICT (image_id) DO NOTHING");
     $h = fopen($path, 'r');
-    fgetcsv($h); // header
+    $head = fgetcsv($h); // header
+    $hasModel = is_array($head) && in_array('model', $head, true);
     while (($r = fgetcsv($h)) !== false) {
-        $st->execute([$r[0], $r[1], $r[2], $r[3], $r[4], (float)$r[5], $r[6], $r[7]]);
+        if ($hasModel) {
+            $st->execute([$r[0], $r[1], $r[2], $r[3], $r[4], $r[5], (float)$r[6], $r[7], $r[8]]);
+        } else {
+            [$src, $model] = $legacy[$r[2]] ?? ['', ''];
+            $st->execute([$r[0], $r[1], $src, $model, $r[3], $r[4], (float)$r[5], $r[6], $r[7]]);
+        }
     }
     fclose($h);
 }
 
 /**
- * Claim up to $count pool images from a cell. Reuse policy (half-day unique):
- * prefer NEVER-USED images (last_used_at IS NULL) first — early players see
- * all-new faces; when a cell's fresh supply runs out, this silently falls
- * back to the rolling window rule (unused for 30+ minutes). Race-safe: an
- * image is owned only if the guarded UPDATE succeeds.
+ * Claim up to $count pool images from a (source, model, gender) cell. Reuse policy
+ * (half-day unique): prefer NEVER-USED images first; when a cell's fresh supply
+ * runs out, fall back to the rolling window rule (unused for 30+ minutes).
+ * Race-safe: an image is owned only if the guarded UPDATE succeeds. Pools that
+ * lack a requested model (old pool has no sg1/sg3/other diffusion models)
+ * silently widen to the whole source family — sessions never fail.
  */
-function claim_cell(PDO $db, string $source, string $gender, int $count): array {
+function claim_cell(PDO $db, string $source, string $model, string $gender, int $count): array {
     $win = (int) cfg()['window_minutes'];
     $pick = $db->prepare(
-        "SELECT image_id, file, psi FROM images
-         WHERE source = ? AND gender = ? AND role = 'pool'
+        "SELECT image_id, file, psi, source, model FROM images
+         WHERE source = ? AND gender = ? AND role = 'pool' AND (? = '' OR model = ?)
            AND (last_used_at IS NULL OR last_used_at < NOW() - make_interval(mins => $win))
          ORDER BY (last_used_at IS NULL) DESC, random() LIMIT 8");
     $own = $db->prepare(
         "UPDATE images SET last_used_at = NOW()
          WHERE image_id = ? AND (last_used_at IS NULL OR last_used_at < NOW() - make_interval(mins => $win))");
     $out = [];
-    $stages = $source === 'gan' ? ['0.5', '1'] : [''];
-    while (count($out) < $count) {
-        $stage = $stages[count($out) % count($stages)];          // alternate psi for GAN
-        $params = $source === 'gan'
-            ? [$source, $gender] : [$source, $gender];
-        $pick->execute($params);
-        $cands = array_filter($pick->fetchAll(), fn($c) => $stage === '' || $c['psi'] === $stage);
-        if (!$cands && $stage !== '') {
-            $pick->execute([$source, $gender]);                   // fall back to any psi
+    foreach ([$model, ''] as $want) {                 // exact model first, then whole family
+        while (count($out) < $count) {
+            $pick->execute([$source, $gender, $want, $want]);
             $cands = $pick->fetchAll();
+            if (!$cands) break;
+            $got = false;
+            foreach ($cands as $c) {
+                if (isset($out[$c['image_id']])) continue;
+                $own->execute([$c['image_id']]);
+                if ($own->rowCount() === 1) { $out[$c['image_id']] = $c; $got = true; break; }
+            }
+            if (!$got) break;
         }
-        if (!$cands) json_out(['ok' => false, 'error' => 'pool_exhausted'], 503);
-        $got = false;
-        foreach ($cands as $c) {
-            if (isset($out[$c['image_id']])) continue;
-            $own->execute([$c['image_id']]);
-            if ($own->rowCount() === 1) { $out[$c['image_id']] = $c; $got = true; break; }
-        }
-        if (!$got) json_out(['ok' => false, 'error' => 'pool_exhausted'], 503);
+        if (count($out) >= $count) return array_values($out);
     }
-    return array_values($out);
+    json_out(['ok' => false, 'error' => 'pool_exhausted'], 503);   // [never-return]
 }
 
 /**
  * Build a full trial plan (same for storage and for the client; client gets
  * file URLs, truth values live server-side only in the plan stored on the
  * session row — correctness is always computed here at save time).
+ * Model-stratified (schema v2): per gender — real = ffhq; GAN = one image from
+ * each of sg1/sg2/sg3 per round (shuffled); diffusion = 3 of the 5 models per
+ * round, cycling so a model never repeats until the whole family has been
+ * used within that player's plan. Every item carries type + model.
  */
 function generate_plan(PDO $db): array {
     $rnd = fn() => (bool) random_int(0, 1);
     $plan = ['round1' => [], 'round2' => [], 'practice' => []];
+    $ganFamily = ['sg1', 'sg2', 'sg3'];
+    $diffFamily = ['sd15', 'sd21', 'sd3', 'sdxl', 'flux'];
 
-    // ---- Round 1: 12 same-gender pairs (6 M + 6 F). Per gender:
-    //      real 6, gan 3, sd15 3.
     foreach (['Male', 'Female'] as $g) {
-        $real = claim_cell($db, 'real', $g, 6);
-        $gan  = claim_cell($db, 'gan', $g, 3);
-        $sd   = claim_cell($db, 'sd15', $g, 3);
-        $ai = array_merge($gan, $sd);                 // 6 AI faces this gender
+        // per-player shuffled cycles; R2 continues the diffusion cycle (5 distinct
+        // models before any repeat: 3 in R1 + the 2 unused in R2 + a reshuffled 6th)
+        $ganR1 = $ganFamily; shuffle($ganR1);
+        $ganR2 = $ganFamily; shuffle($ganR2);
+        $diffCyc = $diffFamily; shuffle($diffCyc);
+        $diffCyc2 = $diffFamily; shuffle($diffCyc2);
+        $diffR1 = array_slice($diffCyc, 0, 3);
+        $diffR2 = array_merge(array_slice($diffCyc, 3, 2), [$diffCyc2[0]]);
+
+        // ---- Round 1: 12 same-gender pairs (6 M + 6 F). Per gender:
+        //      real 6 (ffhq), 3 GAN (one per model), 3 diffusion (cycled).
+        $real = claim_cell($db, 'real', 'ffhq', $g, 6);
+        $ai = [];
+        foreach ($ganR1 as $m) $ai = array_merge($ai, claim_cell($db, 'gan', $m, $g, 1));
+        foreach ($diffR1 as $m) $ai = array_merge($ai, claim_cell($db, 'diffusion', $m, $g, 1));
         shuffle($ai);
         foreach ($ai as $i => $aimg) {
             $plan['round1'][] = [
                 'gender' => $g,
                 'ai'    => ['id' => $aimg['image_id'], 'file' => $aimg['file'],
-                            'type' => $aimg['psi'] !== '' ? 'gan' : 'diffusion'],
-                'real'  => ['id' => $real[$i]['image_id'], 'file' => $real[$i]['file'], 'type' => 'real'],
+                            'type' => $aimg['source'], 'model' => $aimg['model']],
+                'real'  => ['id' => $real[$i]['image_id'], 'file' => $real[$i]['file'],
+                            'type' => 'real', 'model' => $real[$i]['model']],
                 'ai_side' => $rnd() ? 'left' : 'right',
             ];
         }
+
+        // ---- Round 2: 24 singles mirroring Round-1 allocation.
+        foreach (claim_cell($db, 'real', 'ffhq', $g, 6) as $img) {
+            $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'],
+                                 'type' => 'real', 'model' => $img['model']];
+        }
+        foreach ($ganR2 as $m) {
+            foreach (claim_cell($db, 'gan', $m, $g, 1) as $img) {
+                $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'],
+                                     'type' => 'gan', 'model' => $img['model']];
+            }
+        }
+        foreach ($diffR2 as $m) {
+            foreach (claim_cell($db, 'diffusion', $m, $g, 1) as $img) {
+                $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'],
+                                     'type' => 'diffusion', 'model' => $img['model']];
+            }
+        }
     }
     shuffle($plan['round1']);
-
-    // ---- Round 2: 24 singles mirroring Round-1 allocation: per gender
-    //      real 6, gan 3, sd15 3  ->  12 AI + 12 real overall.
-    foreach (['Male', 'Female'] as $g) {
-        foreach (claim_cell($db, 'real', $g, 6) as $img) {
-            $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'], 'type' => 'real'];
-        }
-        foreach (claim_cell($db, 'gan', $g, 3) as $img) {
-            $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'], 'type' => 'gan'];
-        }
-        foreach (claim_cell($db, 'sd15', $g, 3) as $img) {
-            $plan['round2'][] = ['id' => $img['image_id'], 'file' => $img['file'], 'type' => 'diffusion'];
-        }
-    }
     shuffle($plan['round2']);
 
     // ---- Practice (role=practice images, never scored): 1 pair + 1 single.
-    $pr = $db->query("SELECT image_id, file, source, psi, gender FROM images
+    $pr = $db->query("SELECT image_id, file, source, model, gender FROM images
                       WHERE role='practice'")->fetchAll();
-    $one = fn(string $src, string $g) => array_values(array_filter($pr, fn($r) => $r['source'] === $src && $r['gender'] === $g));
-    $pg = $one('gan', 'Male')[0]; $prl = $one('real', 'Male')[0]; $ps = $one('sd15', 'Female')[0];
+    $one = fn(string $src, string $g2) => array_values(array_filter($pr, fn($r) => $r['source'] === $src && $r['gender'] === $g2));
+    $pg = $one('gan', 'Male')[0]; $prl = $one('real', 'Male')[0]; $ps = $one('diffusion', 'Female')[0];
     $plan['practice'] = [
         ['pair' => [
-            'ai'   => ['id' => $pg['image_id'], 'file' => $pg['file'], 'type' => 'gan'],
-            'real' => ['id' => $prl['image_id'], 'file' => $prl['file'], 'type' => 'real'],
+            'ai'   => ['id' => $pg['image_id'], 'file' => $pg['file'], 'type' => 'gan', 'model' => $pg['model']],
+            'real' => ['id' => $prl['image_id'], 'file' => $prl['file'], 'type' => 'real', 'model' => $prl['model']],
             'ai_side' => $rnd() ? 'left' : 'right']],
-        ['single' => ['id' => $ps['image_id'], 'file' => $ps['file'], 'type' => 'diffusion']],
+        ['single' => ['id' => $ps['image_id'], 'file' => $ps['file'], 'type' => 'diffusion', 'model' => $ps['model']]],
     ];
     return $plan;
 }

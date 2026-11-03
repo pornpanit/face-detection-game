@@ -61,6 +61,8 @@ $byCohort = $one("SELECT cohort, COUNT(*) n FROM sessions WHERE is_test=0 GROUP 
 $byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'Non-binary/other' END g,
     COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY g ORDER BY n DESC");
 $byLang = $one("SELECT lang, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY lang ORDER BY lang");
+$byDevice = $one("SELECT CASE WHEN device_type='' THEN 'unknown' ELSE device_type END d,
+    COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY 1 ORDER BY n DESC");
 $byHour = $one("SELECT EXTRACT(HOUR FROM created_at)::int h, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY h ORDER BY h");
 $durations = $one("SELECT EXTRACT(EPOCH FROM (s.finished_at - s.created_at))::int secs
     FROM sessions s WHERE s.finished_at IS NOT NULL AND s.completed=1 AND s.is_test=0");
@@ -172,7 +174,7 @@ for ($q = 1; $q <= 8; $q++) {
 }
 
 /* ═══ RECENT SESSIONS ═══ */
-$recent = $one("SELECT s.session_id, s.lang, s.cohort, s.alias, s.consent, s.completed, s.is_test,
+$recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s.consent, s.completed, s.is_test,
     s.created_at, s.finished_at,
     ROUND(COALESCE(EXTRACT(EPOCH FROM (s.finished_at - s.created_at)), 0) / 60, 1) as play_min,
     COUNT(t.id) trials, COALESCE(SUM(t.correct),0) correct,
@@ -342,6 +344,7 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
   <div class="card"><h3>Generation cohort</h3><?= pie(array_map(fn($r)=>[$r['cohort'],$r['n']],$byCohort)) ?></div>
   <div class="card"><h3>Participant gender</h3><?= pie(array_map(fn($r)=>[$r['g'],$r['n']],$byGender)) ?></div>
   <div class="card"><h3>Language</h3><?= pie(array_map(fn($r)=>[$r['lang'],$r['n']],$byLang)) ?></div>
+  <div class="card"><h3>Device</h3><?= pie(array_map(fn($r)=>[ucfirst($r['d']),$r['n']],$byDevice)) ?></div>
   <div class="card"><h3>Joins by hour</h3><?= bars(array_map(fn($r)=>[str_pad((string)$r['h'],2,"0",STR_PAD_LEFT).":00",$r['n']],$byHour)) ?></div>
   <div class="card"><h3>Where players quit</h3><?= bars(array_map(fn($k,$v)=>[$k,$v],array_keys($quitBuckets),$quitBuckets)) ?></div>
 </div>
@@ -522,12 +525,13 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 <div class="card">
 <?php if (!$recent): ?><?= emptyState() ?><?php else: ?>
 <div class="tbl-wrap"><table>
-<thead><tr><th>session</th><th>lang</th><th>codename</th><th>cohort</th><th>trials</th><th>correct</th><th>total</th><th>R1</th><th>R2</th><th>consent</th><th>done</th><th>test</th><th>time</th><th>created</th></tr></thead>
+<thead><tr><th>session</th><th>lang</th><th>device</th><th>codename</th><th>cohort</th><th>trials</th><th>correct</th><th>total</th><th>R1</th><th>R2</th><th>consent</th><th>done</th><th>test</th><th>time</th><th>created</th></tr></thead>
 <tbody>
 <?php foreach ($recent as $r): ?>
 <tr>
   <td><?= h(substr($r['session_id'],0,10)) ?>…</td>
   <td><?= h($r['lang']) ?></td>
+  <td><?= h($r['device_type'] ?: '—') ?></td>
   <td><b><?= h($r['alias']) ?></b></td>
   <td><?= h($r['cohort']) ?></td>
   <td><?= h($r['trials']) ?></td>

@@ -1,7 +1,7 @@
 <?php
 // POST /api/session.php — create a session (with unique alias) and return its trial plan.
-// One-play lock: when TEST_MODE is off, a repeat_tag (browser cookie id) that
-// already has a session is rejected with 'already_played'.
+// Replays are ALLOWED: the repeat_tag (browser cookie id) is still recorded so
+// exports can flag is_replay, but it never rejects. Aliases stay unique per play.
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 
@@ -17,27 +17,24 @@ $screen = mb_substr(trim((string) ($in['screen'] ?? '')), 0, 40);
 $repeat = mb_substr(trim((string) ($in['repeat_tag'] ?? '')), 0, 64);
 $alias = trim((string) ($in['alias'] ?? ''));
 if (!preg_match('/^[\w\x{0E00}-\x{0E7F} ]{3,16}$/u', $alias)) json_out(['ok' => false, 'error' => 'alias'], 400);
+$deviceType = (string) ($in['device_type'] ?? '');
+if (!in_array($deviceType, ['phone', 'tablet', 'computer'], true)) $deviceType = '';
+$viewport = (string) ($in['viewport_start'] ?? '');
+if (!preg_match('/^\d{1,4}x\d{1,4}@\d(\.\d+)?$/', $viewport)) $viewport = '';
 
 try {
     $db = db_research();
-
-    // one play per browser (cookie) unless TEST_MODE
-    $testMode = getenv('TEST_MODE') !== '0';           // default ON while testing
-    if (!$testMode && $repeat !== '') {
-        $st = $db->prepare("SELECT COUNT(*) FROM sessions WHERE repeat_tag = ?");
-        $st->execute([$repeat]);
-        if ((int) $st->fetchColumn() > 0) json_out(['ok' => false, 'error' => 'already_played'], 409);
-    }
 
     ensure_images_ingested($db);
     $plan = generate_plan($db);
 
     $sid = bin2hex(random_bytes(12));
     $st = $db->prepare("INSERT INTO sessions (session_id, lang, birth_year, cohort, gender, device, screen,
-                        plan, alias, repeat_tag, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,NOW())");
+                        device_type, viewport_start, plan, alias, repeat_tag, created_at)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW())");
     try {
         $st->execute([$sid, $lang, $birth_year, cohort_of($birth_year), $gender, $device, $screen,
-                      json_encode($plan, JSON_UNESCAPED_UNICODE), $alias, $repeat]);
+                      $deviceType, $viewport, json_encode($plan, JSON_UNESCAPED_UNICODE), $alias, $repeat]);
     } catch (PDOException $e) {
         if (str_starts_with((string) $e->getCode(), '23')) json_out(['ok' => false, 'error' => 'alias_taken'], 409);
         throw $e;
