@@ -4,6 +4,56 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-03 — Session 19: DIU detective story, gamification & UI/UX (spec: Story/Gamification v1)
+
+### Story structure (Phase 1)
+- New **Welcome screen** (DIU emblem SVG, story, START MISSION) + **Mission Briefing**
+  with illustrated how-to diagrams (neutral SVG silhouettes — no detection cues, no real stimuli).
+- Round intros reworked into **CASE FILE 001 / 002** cards; practice keeps TRAINING styling.
+- New **Investigation 01 Completed** screen (evidence chips, resume-safe: shows once before
+  any R2 trial) and **CASE CLOSED** screen after R2. Order preserved: consent → survey →
+  prize → report (consent still asked BEFORE results — locked behavior).
+
+### Gamification (Phase 2) — all reveal AFTER the final trial, server-authoritative
+- **Detective Points**: correct×100 + 200/200/300 completion bonuses (max 4,300); computed
+  at report time from server aggregates — client still never sees per-trial correctness.
+- **Ranks** (performance points only, = accuracy bands 90/75/60/40): Rookie → Junior →
+  Senior → Expert → Master AI Detective (TH/EN).
+- **Evidence chips** (completion-based, 4 per investigation) + **5 achievement badges**
+  (First Case, Second Case, Case Closed, Sharp Eyes ≥85%, Perfect 100%).
+- **Final Investigation Report** replaces the old score screen: overall + per-investigation
+  totals/correct/incorrect/accuracy/avg-RT, DP block, rank block, badges, score-card canvas
+  (recolored), leaderboard links. Real data only.
+- **score.php extended (additive)**: avg_rt_ms overall + per-round {total, correct,
+  avg_rt_ms}. No DB schema change; trial recording untouched.
+
+### Visual design (Phase 3)
+- **New DIU palette** (navy #0B1220, accent #4DA3FF, reward gold #E5B95C) across game CSS.
+- **Fonts**: Detective Manero (EN display), FH Farmhouse (TH display), Determination
+  (numbers) — copied to `public/assets/fonts/`, @font-face with swap + fallbacks
+  (Baitoey/Avocado skipped: no Thai glyphs / incomplete charset).
+- **Trial chrome**: CASE FILE tag + EVIDENCE n/N counter + static progress bar
+  (instant width, no transition inside the RT window; q-line animation disabled in
+  trial-mode). Buttons relabeled **AI-GENERATED / REAL** (mapping unchanged).
+- **Centered card layout** (safe centering: auto margins, no overflow clipping).
+- **Desktop scale-up**: 17–18px base, larger cards/headings/stats at ≥768/1200px.
+- **live.html reworked**: hero = CSS/SVG phone mockup of a sample trial + challenge
+  headline ("CAN YOU SPOT THE FAKE? / คุณแยกใบหน้า AI ออกจากคนจริงได้ไหม?") + folder
+  icons + QR; champion/ranks moved below; new palette + display fonts.
+- index.html: font preloads + asset versions bumped to ?v=14.
+
+### Verification
+- `node --check` clean (experiment.js, strings.js); `php -l` clean (score.php).
+- `e2e_session7.py` 9/9 PASS; score endpoint function-tested (36 trials, per-round
+  counts + avg RT exact) with probe session cleaned up afterwards.
+- Resume paths re-verified: mid-R1, mid-R2, and boundary r1=12/r2=0.
+
+### Notes
+- Old rank names / intro screens superseded (strings retained unused for reference).
+- Font licenses are DEMO versions — verify before the public event.
+
+---
+
 ## 2026-11-03 — Session 18: Postgres migration + model-aware pool + local hosting (lab PC)
 
 ### Migration — Azure/MySQL → lab PC (Ubuntu 26.04) + PostgreSQL 18

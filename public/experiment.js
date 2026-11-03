@@ -259,16 +259,16 @@
     const dateStr = new Date().toLocaleDateString(S.lang === "th" ? "th-TH" : "en-US",
       { year: "numeric", month: "short", day: "numeric" });
 
-    // background: dark gradient
+    // background: dark navy gradient
     const bgGrad = ctx.createRadialGradient(W / 2, -H * 0.1, 100, W / 2, H, H);
-    bgGrad.addColorStop(0, "#1a2836"); bgGrad.addColorStop(0.5, "#0d1420"); bgGrad.addColorStop(1, "#0a0e14");
+    bgGrad.addColorStop(0, "#17263A"); bgGrad.addColorStop(0.5, "#111C2E"); bgGrad.addColorStop(1, "#0B1220");
     ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
 
     // subtle border
-    ctx.strokeStyle = "rgba(245,166,35,0.3)"; ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(77,163,255,0.35)"; ctx.lineWidth = 3;
     ctx.strokeRect(30, 30, W - 60, H - 60);
     // corner accents
-    ctx.strokeStyle = "rgba(245,166,35,0.6)"; ctx.lineWidth = 5;
+    ctx.strokeStyle = "rgba(77,163,255,0.6)"; ctx.lineWidth = 5;
     const cs = 50;
     [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]].forEach(([x, y, dx, dy]) => {
       ctx.beginPath(); ctx.moveTo(x + dx * cs, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * cs); ctx.stroke();
@@ -280,52 +280,52 @@
 
     // header
     ctx.textAlign = "center";
-    ctx.fillStyle = "#f5a623";
-    ctx.font = "700 36px 'Cascadia Code', Consolas, monospace";
-    ctx.fillText("🔒 CLASSIFIED — CASE REPORT", W / 2, 120);
+    ctx.fillStyle = "#4DA3FF";
+    ctx.font = "700 34px 'Cascadia Code', Consolas, monospace";
+    ctx.fillText("🔒 " + T("card_header"), W / 2, 120);
 
     // detective emoji
     ctx.font = "100px serif";
     ctx.fillText("🕵️", W / 2, 260);
 
     // title
-    ctx.fillStyle = "#c8d6e5";
+    ctx.fillStyle = "#F4F7FB";
     ctx.font = "700 52px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(T("title"), W / 2, 340);
 
     // divider
-    ctx.strokeStyle = "rgba(245,166,35,0.4)"; ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(77,163,255,0.45)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(W / 2 - 200, 370); ctx.lineTo(W / 2 + 200, 370); ctx.stroke();
 
     // codename
-    ctx.fillStyle = "#5a6a7a";
+    ctx.fillStyle = "#AAB7C8";
     ctx.font = "400 28px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(T("alias_h"), W / 2, 430);
-    ctx.fillStyle = "#c8d6e5";
+    ctx.fillStyle = "#F4F7FB";
     ctx.font = "700 72px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(alias, W / 2, 510);
 
     // score
-    ctx.fillStyle = "#5a6a7a";
+    ctx.fillStyle = "#AAB7C8";
     ctx.font = "400 28px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(T("score_line"), W / 2, 590);
-    ctx.fillStyle = "#f5c542";
+    ctx.fillStyle = "#E5B95C";
     ctx.font = "800 180px 'Cascadia Code', Consolas, monospace";
-    ctx.shadowColor = "rgba(245,197,66,0.4)"; ctx.shadowBlur = 40;
+    ctx.shadowColor = "rgba(229,185,92,0.4)"; ctx.shadowBlur = 40;
     ctx.fillText(pct + "%", W / 2, 760);
     ctx.shadowBlur = 0;
 
     // rank
-    ctx.fillStyle = "#f5a623";
+    ctx.fillStyle = "#4DA3FF";
     ctx.font = "700 42px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     const rankStars = "★".repeat(rank.num) + "☆".repeat(5 - rank.num);
     ctx.fillText(rankStars, W / 2, 830);
-    ctx.fillStyle = "#c8d6e5";
+    ctx.fillStyle = "#F4F7FB";
     ctx.font = "600 36px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(rankText, W / 2, 880);
 
     // date
-    ctx.fillStyle = "#5a6a7a";
+    ctx.fillStyle = "#AAB7C8";
     ctx.font = "400 24px 'Segoe UI', 'Noto Sans Thai', sans-serif";
     ctx.fillText(T("card_date") + ": " + dateStr, W / 2, 930);
 
@@ -339,7 +339,7 @@
     let loaded = 0;
     const drawQR = () => {
       ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-      ctx.fillStyle = "#5a6a7a";
+      ctx.fillStyle = "#AAB7C8";
       ctx.font = "400 18px 'Segoe UI', 'Noto Sans Thai', sans-serif";
       ctx.textAlign = "right";
       ctx.fillText(T("card_scan"), qrX - 15, qrY + qrSize / 2);
@@ -381,9 +381,63 @@
     a.click();
   }
 
-  /* ═══════════════════ SUSPECT HEADER ═══════════════════ */
-  function suspectHeader(n) {
-    return `<div class="suspect-header"><span class="dot"></span>${fmt(T("suspect_label"), { n })} — ${T("suspect_status")}</div>`;
+  /* ═══════════════════ DIU VISUAL KIT (inline SVG — no external assets) ═══════════════════ */
+  const ACCENT = "#4DA3FF", GOLD = "#E5B95C", LINE = "#2B3C52", SURF2 = "#17263A";
+
+  function svgEmblem(s = 64) {
+    return `<svg width="${s}" height="${s}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M32 4 L56 12 V30 C56 46 46 56 32 60 C18 56 8 46 8 30 V12 Z" fill="rgba(77,163,255,.10)" stroke="${ACCENT}" stroke-width="2.5"/>
+      <circle cx="27" cy="28" r="9" stroke="${ACCENT}" stroke-width="2.5"/>
+      <path d="M34 35 L43 44" stroke="${ACCENT}" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M23 15 h9 M23 19 h5" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  }
+  function svgFolder(s = 22, dim = false) {
+    const c = dim ? "#5A6B80" : ACCENT, g = dim ? "#44546A" : GOLD;
+    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
+            fill="${dim ? "rgba(90,107,128,.12)" : "rgba(77,163,255,.16)"}" stroke="${c}" stroke-width="1.6"/>
+      <path d="M7 12h10M7 15h7" stroke="${g}" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>`;
+  }
+  /* neutral silhouette face card — illustrative only, never a real stimulus, no detection cues */
+  function svgFaceCard(hl = false) {
+    const ring = hl ? ACCENT : LINE;
+    return `<svg viewBox="0 0 100 100" class="face-fig" aria-hidden="true">
+      <rect x="4" y="4" width="92" height="92" rx="12" fill="${SURF2}" stroke="${ring}" stroke-width="${hl ? 3 : 2}"/>
+      <circle cx="50" cy="42" r="16" fill="${hl ? "rgba(77,163,255,.35)" : "#3A4C64"}"/>
+      <path d="M22 88 C22 68 38 62 50 62 C62 62 78 68 78 88 Z" fill="${hl ? "rgba(77,163,255,.35)" : "#3A4C64"}"/>
+      ${hl ? `<text x="50" y="47" text-anchor="middle" font-size="14" fill="#F4F7FB" font-weight="700">?</text>` : ""}
+    </svg>`;
+  }
+  function howToPairHTML() {
+    return `<div class="howto-fig">
+      ${svgFaceCard(true)}${svgFaceCard(false)}
+      <div class="howto-tap">👆</div>
+    </div>`;
+  }
+  function howToSingleHTML() {
+    return `<div class="howto-fig howto-fig--single">
+      ${svgFaceCard(false)}
+      <div class="howto-btns"><span class="mini-btn">${T("yes")}</span><span class="mini-btn mini-btn--real">${T("no")}</span></div>
+    </div>`;
+  }
+  /* static trial header: case tag + evidence counter + instant progress bar (no animation
+     inside the RT window — width is set inline at trial start, CSS adds no transition) */
+  function trialHeader(caseTag, n, total) {
+    const pct = Math.max(0, Math.min(100, Math.round(100 * (n - 1) / total)));
+    return `<div class="trial-top">
+        <span class="case-mini">${caseTag}</span>
+        <span class="ev-count">${fmt(T("evidence_n"), { n, total })}</span>
+      </div>
+      <div class="ev-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
+  }
+  function evidenceChips(count, label) {
+    let chips = "";
+    for (let i = 1; i <= count; i++) {
+      chips += `<div class="ev-chip">${svgFolder(30)}<span>0${i}</span></div>`;
+    }
+    return `<div class="ev-chips-wrap"><div class="ev-chips-label">${svgFolder(16)} ${label}</div><div class="ev-chips">${chips}</div></div>`;
   }
 
   /* ═══════════════════ PERSISTENCE LAYER ═══════════════════ */
@@ -600,12 +654,44 @@
       choices: ["English", "ไทย"],
       on_finish: (d) => { S.lang = d.response === 0 ? "en" : "th"; window.GAME_LANG = S.lang; },
     };
-    const intro = {
+    const welcome = {
       type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <div class="classified-stamp">TOP SECRET</div>
-        <h2>${T("intro_h")}</h2><p>${T("intro_p")}</p><p>${T("intro_p2")}</p></div>`,
-      choices: [() => T("start")],
+      stimulus: () => `<div class="welcome">
+        <div class="diu-emblem">${svgEmblem(88)}</div>
+        <h1 class="welcome-title">${T("title")}</h1>
+        <div class="diu-sub">${T("welcome_sub")}</div>
+        <div class="welcome-rule"></div>
+        <p class="welcome-p">${T("welcome_p1")}</p>
+        <p class="welcome-p">${T("welcome_p2")}</p>
+        <p class="welcome-p">${T("welcome_p3")}</p>
+        <p class="welcome-ready">${T("welcome_ready")}</p>
+      </div>`,
+      choices: [() => T("start_mission")],
+      on_load: () => { scrollTop(); SoundFX.play("whoosh"); },
+    };
+    const briefing = {
+      type: jsPsychHtmlButtonResponse,
+      stimulus: () => `<div class="card briefing-card">
+        <div class="case-tag">${T("welcome_sub")}</div>
+        <h2>${T("briefing_h")}</h2>
+        <p>${T("briefing_welcome")}</p>
+        <div class="howto">
+          <div class="howto-block">
+            <div class="howto-head"><span class="howto-num">01</span>${T("briefing_inv1_h")}</div>
+            ${howToPairHTML()}
+            <div class="howto-cap">${T("how_pair")}</div>
+            <p class="howto-p">${T("briefing_inv1_p")}</p>
+          </div>
+          <div class="howto-block">
+            <div class="howto-head"><span class="howto-num">02</span>${T("briefing_inv2_h")}</div>
+            ${howToSingleHTML()}
+            <div class="howto-cap">${T("how_single")}</div>
+            <p class="howto-p">${T("briefing_inv2_p")}</p>
+          </div>
+        </div>
+        <p class="hint">${T("briefing_note")}</p>
+      </div>`,
+      choices: [() => T("understood")],
       on_load: () => { scrollTop(); SoundFX.play("typewriter"); },
     };
     const years = [];
@@ -646,7 +732,7 @@
         S.alias = (d.response.alias || "").trim();
       },
     };
-    jsPsych.run([langTrial, intro, demographics]).then(() => { if (!S.quitRequest) prepareScreen(); });
+    jsPsych.run([langTrial, welcome, briefing, demographics]).then(() => { if (!S.quitRequest) prepareScreen(); });
   }
 
   // ── player context: device class + dynamic viewport (schema v2) ──
@@ -713,6 +799,9 @@
     const timeline = [];
     const plan = S.plan;
     const GAP = 500; // post-trial gap for stamp display
+    // resume-safe progress tracking for investigation completion screens
+    const r1Done0 = done.r1.size, r2Done0 = done.r2.size;
+    let r1Played = 0, r2Played = 0;
 
     const quitConfirmNode = () => ({
       timeline: [{
@@ -734,9 +823,15 @@
     if (done.practice.size < 2) {
       timeline.push({
         type: jsPsychHtmlButtonResponse,
-        stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
+        stimulus: () => `<div class="card">
+          <div class="case-tag">${T("welcome_sub")}</div>
           <div class="classified-stamp">TRAINING</div>
-          <h2>${T("brief_h")}</h2><p>${T("brief_p")}</p></div>`,
+          <h2>${T("brief_h")}</h2><p>${T("brief_p")}</p>
+          <div class="howto howto--compact">
+            <div class="howto-block">${howToPairHTML()}<div class="howto-cap">${T("how_pair")}</div></div>
+            <div class="howto-block">${howToSingleHTML()}<div class="howto-cap">${T("how_single")}</div></div>
+          </div>
+        </div>`,
         choices: [() => T("practice_go")],
         on_load: () => { scrollTop(); SoundFX.play("typewriter"); },
       });
@@ -744,7 +839,8 @@
       const pSingle = plan.practice.find(x => x.single).single;
       if (!done.practice.has(1)) timeline.push({
         type: jsPsychHtmlButtonResponse,
-        stimulus: () => `<div class="q-line">${T("q_which")}</div>`,
+        stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
+          <div class="q-line">${T("q_which")}</div>`,
         choices: pPair.ai_side === "left" ? [img(pPair.ai.file), img(pPair.real.file)] : [img(pPair.real.file), img(pPair.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: () => { trialMode(true); scrollTop(); },
@@ -760,7 +856,8 @@
       });
       if (!done.practice.has(2)) timeline.push({
         type: jsPsychHtmlButtonResponse,
-        stimulus: () => `<div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${img(pSingle.file)}">`,
+        stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
+          <div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${img(pSingle.file)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: () => { trialMode(true); scrollTop(); },
         on_finish: (d) => {
@@ -774,25 +871,28 @@
       });
     }
 
-    // ── Investigation 1 intro (animated) ──
-    if (done.r1.size === 0) timeline.push({
+    // ── Investigation 01 intro — CASE FILE 001 ──
+    const caseIntro = (tagKey, subKey, pKey, fresh) => ({
       type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <div class="classified-stamp">⚠ INTERCEPTED</div>
-        <h2>${T("r1_intro_h")}</h2><p class="typewriter">${T("r1_intro_p")}</p>
-        <p class="hint">${T("practice_done_p")}</p></div>`,
-      choices: [() => T("r1_go")],
-      on_load: () => { scrollTop(); SoundFX.play("whoosh"); setTimeout(() => SoundFX.play("typewriter"), 300); },
+      stimulus: () => `<div class="card case-intro">
+        <div class="case-tag">${T("welcome_sub")}</div>
+        <div class="case-file-head">
+          <span class="case-folder">${svgFolder(34)}</span>
+          <div>
+            <h2>${T(tagKey)}</h2>
+            <div class="case-sub">${T(subKey)}</div>
+          </div>
+        </div>
+        <div class="classified-stamp">EVIDENCE</div>
+        <p>${T(pKey)}</p>
+        <div class="howto-mini">${tagKey === "case1_tag" ? howToPairHTML() : howToSingleHTML()}</div>
+        <p class="hint">${T("practice_done_p")}</p>
+      </div>`,
+      choices: [() => T("begin_inv")],
+      on_load: () => { scrollTop(); if (fresh) { SoundFX.play("whoosh"); setTimeout(() => SoundFX.play("typewriter"), 300); } },
     });
-    if (done.r1.size > 0 && done.r1.size < 12 && done.practice.size === 2) timeline.push({
-      type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <div class="classified-stamp">⚠ INTERCEPTED</div>
-        <h2>${T("r1_intro_h")}</h2><p>${T("r1_intro_p")}</p>
-        <p class="hint">${T("practice_done_p")}</p></div>`,
-      choices: [() => T("r1_go")],
-      on_load: scrollTop,
-    });
+    if (done.r1.size === 0) timeline.push(caseIntro("case1_tag", "case1_sub", "case1_p", true));
+    if (done.r1.size > 0 && done.r1.size < 12 && done.practice.size === 2) timeline.push(caseIntro("case1_tag", "case1_sub", "case1_p", false));
 
     // ── preload gate ──
     const files = [
@@ -810,20 +910,20 @@
       conditional_function: () => !S.bgDone,
     });
 
-    // ── Investigation 1: 12 × 2AFC ──
+    // ── Investigation 01: 12 × 2AFC ──
     plan.round1.forEach((t, i) => {
       if (done.r1.has(i + 1)) return;
       timeline.push({
         type: jsPsychHtmlButtonResponse,
-        stimulus: () => `${suspectHeader(i + 1)}
-                         <div class="q-line">${T("q_which")}</div>
-                         <div class="progress-line">${fmt(T("r1_label"), { n: i + 1 })}</div>`,
+        stimulus: () => `${trialHeader(T("case1_tag"), i + 1, 12)}
+                         <div class="q-line">${T("q_which")}</div>`,
         choices: t.ai_side === "left" ? [img(t.ai.file), img(t.real.file)] : [img(t.real.file), img(t.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: showQuit,
         on_finish: (d) => {
           hideQuit();
           if (S.quitRequest) return;
+          r1Played++;
           SoundFX.play("shutter");
           const btn = document.querySelector(`[data-choice="${d.response}"]`);
           faceFlash(btn);  // golden glow on selected face — no text, no correctness info
@@ -836,31 +936,43 @@
       timeline.push(quitConfirmNode());
     });
 
-    // ── Investigation 2 intro ──
-    if (done.r2.size === 0) timeline.push({
-      type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <div class="classified-stamp">🚨 ALERT</div>
-        <h2>${T("r2_intro_h")}</h2><p class="typewriter">${T("r2_intro_p")}</p>
-        <p class="hint">${T("r2_p")}</p></div>`,
-      choices: [() => T("r2_go")],
-      on_load: () => { scrollTop(); SoundFX.play("whoosh"); setTimeout(() => SoundFX.play("typewriter"), 300); },
+    // ── Investigation 01 completed (resume-safe: shows once, before any R2 trial) ──
+    timeline.push({
+      timeline: [{
+        type: jsPsychHtmlButtonResponse,
+        stimulus: () => `<div class="card case-intro">
+          <div class="case-tag">${T("welcome_sub")}</div>
+          <div class="done-head">
+            <span class="case-folder">${svgFolder(34)}</span>
+            <div><h2>${T("inv1_done_h")}</h2></div>
+          </div>
+          <p>${T("inv1_done_p1")}</p>
+          ${evidenceChips(4, T("evidence_collected"))}
+          <p class="hint">${T("inv1_done_p2")}</p>
+        </div>`,
+        choices: [() => T("next_case")],
+        on_load: () => { scrollTop(); SoundFX.play("stamp"); confettiBurst(1400); },
+      }],
+      conditional_function: () => (r1Done0 + r1Played) >= 12 && done.r2.size === 0,
     });
 
-    // ── Investigation 2: 24 × AI/Real ──
+    // ── Investigation 02 intro — CASE FILE 002 ──
+    if (done.r2.size === 0) timeline.push(caseIntro("case2_tag", "case2_sub", "case2_p", true));
+
+    // ── Investigation 02: 24 × AI/Real ──
     plan.round2.forEach((t, i) => {
       if (done.r2.has(i + 1)) return;
       timeline.push({
         type: jsPsychHtmlButtonResponse,
-        stimulus: () => `${suspectHeader(i + 1)}
+        stimulus: () => `${trialHeader(T("case2_tag"), i + 1, 24)}
                          <div class="q-line">${T("q_is_ai")}</div>
-                         <img class="stim-single" src="${img(t.file)}">
-                         <div class="progress-line">${fmt(T("r2_label"), { n: i + 1 })}</div>`,
+                         <img class="stim-single" src="${img(t.file)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: showQuit,
         on_finish: (d) => {
           hideQuit();
           if (S.quitRequest) return;
+          r2Played++;
           SoundFX.play("shutter");
           stampOverlay(d.response === 0 ? "ai" : "real");
           saveTrial({ session_id: S.session, round: "2", trial_index: i + 1, image_id: t.id,
@@ -869,6 +981,26 @@
         post_trial_gap: GAP,
       });
       timeline.push(quitConfirmNode());
+    });
+
+    // ── CASE CLOSED (both investigations done; report follows consent/survey/prize) ──
+    timeline.push({
+      timeline: [{
+        type: jsPsychHtmlButtonResponse,
+        stimulus: () => `<div class="card case-intro">
+          <div class="case-tag">${T("welcome_sub")}</div>
+          <div class="done-head">
+            <span class="case-folder">${svgFolder(34)}</span>
+            <div><h2>${T("case_closed_h")}</h2></div>
+          </div>
+          <div class="classified-stamp">CASE CLOSED</div>
+          <p>${T("case_closed_p")}</p>
+          ${evidenceChips(8, T("evidence_collected"))}
+        </div>`,
+        choices: [() => T("case_closed_btn")],
+        on_load: () => { scrollTop(); SoundFX.play("whoosh"); },
+      }],
+      conditional_function: () => (r2Done0 + r2Played) >= 24,
     });
 
     // ── consent ── (FIRST: ask before showing results)
@@ -961,15 +1093,34 @@
       conditional_function: () => S.prizeJoin === true,
     });
 
-    // ── SCORE + CARD (canvas) — the final reward moment ──
+    // ── FINAL INVESTIGATION REPORT — the reward moment (every number comes from the server) ──
     timeline.push({
       type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <div class="classified-stamp">CASE CLOSED</div>
-        <h2>${T("score_h")}</h2>
+      stimulus: () => `<div class="card report-card">
+        <div class="case-tag">${T("welcome_sub")}</div>
+        <div class="report-head">
+          <div class="diu-emblem diu-emblem--sm">${svgEmblem(56)}</div>
+          <div>
+            <div class="report-unit">${T("report_unit")}</div>
+            <h2>${T("report_h")}</h2>
+          </div>
+        </div>
+        <div class="report-status">${T("report_status")}</div>
+
+        <h3 class="report-sec">${T("report_general")}</h3>
         <div class="big-score" id="score">…</div>
-        <div>${T("score_line")}</div>
-        <p class="hint" id="score-sub"></p>
+        <div class="report-grid" id="report-general"></div>
+
+        <div class="dp-rank" id="dp-rank"></div>
+
+        <h3 class="report-sec">${T("report_inv1_h")}</h3>
+        <div class="report-grid report-grid--mini" id="report-r1"></div>
+        <h3 class="report-sec">${T("report_inv2_h")}</h3>
+        <div class="report-grid report-grid--mini" id="report-r2"></div>
+
+        <h3 class="report-sec">${T("ach_h")}</h3>
+        <div class="ach-row" id="ach-row"></div>
+
         <div id="score-card-wrap"><canvas id="score-card-canvas"></canvas></div>
         <div class="card-actions">
           <button class="jspsych-btn" id="card-save" style="display:none">${T("card_save")}</button>
@@ -985,16 +1136,67 @@
         SoundFX.play("fanfare");
         // mark session as finished (always fires, regardless of consent)
         postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }).catch(() => {});
-        const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
-        const pct = sc && sc.total ? Math.round((100 * sc.correct) / sc.total) : 0;
-        countUp(document.getElementById("score"), pct, 1400);
-        setTimeout(() => confettiBurst(), 1400);
-        document.getElementById("score-sub").textContent = fmt(T("score_sub"), { p: pct });
-        const canvas = document.getElementById("score-card-canvas");
+        const el = (id) => document.getElementById(id);
+        let pct = 0;
+        try {
+          const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
+          const total = sc && sc.total ? sc.total : 0;
+          const correct = sc && sc.correct ? sc.correct : 0;
+          pct = total ? Math.round((100 * correct) / total) : 0;
+          const rt = (ms) => ((ms || 0) / 1000).toFixed(1) + " " + T("seconds");
+          const totalDP = correct * 100 + 700;   // performance points + completion bonuses (200+200+300)
+          const rank = getRank(pct);             // rank from accuracy (= performance points) only
+          const r1 = (sc && sc.r1) || { total: 0, correct: 0, avg_rt_ms: 0 };
+          const r2 = (sc && sc.r2) || { total: 0, correct: 0, avg_rt_ms: 0 };
+
+          countUp(el("score"), pct, 1400);
+          setTimeout(() => confettiBurst(), 1400);
+
+          const stat = (label, val) => `<div class="stat-tile"><b>${val}</b><span>${label}</span></div>`;
+          const section = (r) =>
+            stat(T("lbl_trials"), r.total) +
+            stat(T("lbl_correct"), r.correct) +
+            stat(T("lbl_incorrect"), r.total - r.correct) +
+            stat(T("lbl_accuracy"), (r.total ? Math.round(100 * r.correct / r.total) : 0) + "%") +
+            stat(T("lbl_avg_rt"), rt(r.avg_rt_ms));
+          el("report-general").innerHTML =
+            stat(T("lbl_evidence_total"), total) +
+            stat(T("lbl_correct"), correct) +
+            stat(T("lbl_incorrect"), total - correct) +
+            stat(T("lbl_avg_rt"), rt(sc.avg_rt_ms));
+          el("report-r1").innerHTML = section(r1);
+          el("report-r2").innerHTML = section(r2);
+
+          el("dp-rank").innerHTML = `
+            <div class="dp-block">
+              <span class="dp-value">${totalDP.toLocaleString()}</span>
+              <span class="dp-label">${T("lbl_dp")}</span>
+              <span class="dp-note">${T("dp_bonus_note")}</span>
+            </div>
+            <div class="rank-block">
+              <span class="rank-stars">${"★".repeat(rank.num)}${"☆".repeat(5 - rank.num)}</span>
+              <span class="rank-name">${T(rank.key)}</span>
+              <span class="dp-label">${T("lbl_rank")}</span>
+            </div>`;
+
+          const ach = (icon, key, on) => `<div class="ach ${on ? "" : "locked"}" title="${T(key + "_d")}">
+              <div class="ach-icon">${on ? icon : "🔒"}</div>
+              <div class="ach-name">${T(key)}</div>
+            </div>`;
+          el("ach-row").innerHTML =
+            ach("🗂️", "ach_first", r1.total >= 12) +
+            ach("📁", "ach_second", r2.total >= 24) +
+            ach("✅", "ach_closed", total >= 36) +
+            ach("👁️", "ach_sharp", pct >= 85) +
+            ach("🏆", "ach_perfect", total > 0 && correct === total);
+        } catch (e) {
+          el("report-general").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
+        }
+        const canvas = el("score-card-canvas");
         if (canvas) {
           renderScoreCard(canvas, S.alias, pct);
-          const saveBtn = document.getElementById("card-save");
-          const shareBtn = document.getElementById("card-share");
+          const saveBtn = el("card-save");
+          const shareBtn = el("card-share");
           saveBtn.style.display = ""; shareBtn.style.display = "";
           saveBtn.onclick = () => saveScoreCard(canvas);
           shareBtn.onclick = () => shareScoreCard(canvas);
