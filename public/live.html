@@ -34,11 +34,11 @@
     h1 small { display: block; font-size: .45em; font-weight: 400; color: var(--muted); font-family:"Segoe UI","Noto Sans Thai",sans-serif; }
     #clock { font-size: 2.4vmin; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    /* ═══ HERO: game sample + challenge ═══ */
-    .hero { display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 1vh 3vw; flex-wrap: wrap; }
+    /* ═══ HERO: game sample + challenge + QR (right) ═══ */
+    .hero { display: flex; align-items: center; justify-content: center; gap: 3.5vw; padding: 1vh 3vw; flex-wrap: wrap; }
 
     .phone-mock {
-      flex: 0 0 auto; width: 30vmin; border: .7vmin solid #22334C; border-radius: 4.5vmin;
+      flex: 0 0 auto; width: 26vmin; border: .7vmin solid #22334C; border-radius: 4.5vmin;
       background: #0B1220; padding: 1.4vmin 1.2vmin; position: relative;
       box-shadow: 0 1.5vmin 5vmin rgba(0,0,0,.55), 0 0 4vmin rgba(77,163,255,.12);
     }
@@ -69,22 +69,28 @@
     .pm-btn.ai { border: .25vmin solid #ff6b57; color: #ff6b57; }
     .pm-btn.real { border: .25vmin solid #45C486; color: #45C486; }
 
-    .hero-side { flex: 0 1 46vmax; text-align: left; }
+    .hero-side { flex: 1 1 34vmax; text-align: left; min-width: 260px; }
     .hero-folders { display: flex; gap: 1.4vmin; align-items: center; margin-bottom: 1vmin; }
     .challenge-en {
-      font-family: var(--display); font-size: clamp(2.6vmin, 4.6vw, 5.2vmin); line-height: 1.06;
+      font-family: var(--display); font-size: clamp(2.4vmin, 5.4vw, 7.2vmin); line-height: 1.06;
       color: var(--paper); white-space: nowrap;
       text-shadow: 0 0 4vmin rgba(77,163,255,.25);
     }
     .challenge-en em { font-style: normal; color: var(--accent); }
     .challenge-th {
-      font-family: var(--display); font-size: 3vmin; color: var(--gold); margin-top: .8vmin;
+      font-family: var(--display); font-size: clamp(1.8vmin, 3.4vw, 4.4vmin); color: var(--gold); margin-top: .8vmin;
     }
-    .hero-sub { font-size: 1.8vmin; color: var(--muted); margin-top: 1vmin; }
-    .hero-qr { display: flex; align-items: center; gap: 2vmin; margin-top: 1.8vmin; }
-    .hero-qr img { height: 20vh; min-height: 110px; border-radius: 1.8vmin; background: #fff; padding: 1vmin; }
-    .hero-qr b { display: block; font-size: 2.3vmin; color: var(--paper); }
-    .hero-qr span { font-size: 1.7vmin; color: var(--muted); }
+    .hero-sub { font-size: clamp(1.4vmin, 1.6vw, 2vmin); color: var(--muted); margin-top: 1vmin; }
+
+    /* QR call-to-action column (right side, large) */
+    .hero-qr {
+      flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1vmin;
+      background: rgba(23,38,58,.7); border: .3vmin solid rgba(77,163,255,.35);
+      border-radius: 2.4vmin; padding: 2.2vmin 2.6vmin;
+    }
+    .hero-qr img { height: 24vh; min-height: 150px; max-height: 300px; border-radius: 1.8vmin; background: #fff; padding: 1vmin; }
+    .hero-qr b { font-size: 2.2vmin; color: var(--paper); text-align: center; }
+    .hero-qr span { font-size: 1.7vmin; color: var(--muted); text-align: center; }
 
     .stats { display: flex; justify-content: center; gap: 4vw; margin: 1vh 0 .4vh; flex-wrap: wrap; }
     .stat { min-width: 14vmin; }
@@ -144,15 +150,18 @@
     }
     .row.moved { animation: row-pulse 1.2s ease 2; }
 
-    @media (max-aspect-ratio: 1/1) {          /* portrait screens: stack */
-      .hero { flex-direction: column; gap: 2vh; }
+    /* phones + portrait screens: stack the hero, allow scrolling */
+    @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+      body { overflow-y: auto; }
+      .hero { flex-direction: column; gap: 2.4vh; }
       .hero-side { text-align: center; }
       .hero-folders { justify-content: center; }
-      .hero-qr { justify-content: center; }
+      .challenge-en { white-space: normal; text-align: center; }
+      .hero-qr img { height: auto; width: min(52vw, 260px); }
       main { flex-direction: column; }
-      .grid { max-width: 92vw; }
-      .champ { flex-basis: auto; width: 92vw; }
-      .hero-qr img { height: 14vh; }
+      .grid { max-width: 94vw; }
+      .champ { flex-basis: auto; width: 94vw; }
+      header { padding-top: 2vh; }
     }
   </style>
 </head>
@@ -198,13 +207,11 @@
       <div class="challenge-en">CAN YOU SPOT THE <em>FAKE</em>?</div>
       <div class="challenge-th">คุณแยกใบหน้า AI ออกจากคนจริงได้ไหม?</div>
       <div class="hero-sub">AI Detective — จำใบหน้าคน แยกใบหน้า AI · 2 การสืบสวน · 5 นาที</div>
-      <div class="hero-qr">
-        <img src="assets/qr.png" alt="QR code">
-        <div>
-          <b>Scan to play! · สแกนเพื่อเริ่มเล่น</b>
-          <span>เล่นบนมือถือของคุณ · play on your own phone</span>
-        </div>
-      </div>
+    </div>
+    <div class="hero-qr">
+      <img src="assets/qr.png" alt="QR code">
+      <b>Scan to play! · สแกนเพื่อเริ่มเล่น</b>
+      <span>เล่นบนมือถือของคุณ · play on your own phone</span>
     </div>
   </div>
 

@@ -4,6 +4,67 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-04 — Session 20: streak system, progress achievements, DP display, quit-flow fixes, percent bug fix
+
+### Streak system (server-side only — correctness still never reaches the client)
+- **score.php streak engine**: walks stored trials per investigation; a streak =
+  consecutive correct answers, resets on a miss AND between investigations; bonus
+  +50 DP per full 3-in-a-row. Returns highest_streak + streak_bonus overall and
+  per round. Derived at read time → refresh/replay-proof, no new writes, no schema change.
+- Verified by probes: runs {3,6}→150, run of 9→150, spec example run of 6→+100,
+  cross-round reset confirmed (trailing R1 correct never merges into R2).
+
+### DP now includes streak bonus everywhere (board = report)
+- leaderboard.php: DP = correct×100 + 700 + streak_bonus via SQL gaps-and-islands.
+- **Percent bug FIXED (user-reported mismatch)**: leaderboard/admin SQL used integer
+  division (100*19/36 → 52 before ROUND, report said 53). Now 100.0 numeric division
+  in leaderboard (board + top_score) and admin (accDist + recent sessions).
+  Probe: report 53% == board 53%, DP 2900 == 2900.
+
+### In-game DP display + progress achievements
+- Trial header gains a **DP chip** — static during trials, value updated only at
+  transition screens (SHOW_DP_MILESTONES kill-switch flag for research-strict mode).
+- Inv-01 completion + CASE CLOSED screens show the current DP subtotal (server fetch).
+- **25/50/75% milestone toasts** (FIRST EVIDENCE / HALFWAY DETECTIVE / PERSISTENT
+  INVESTIGATOR, TH+EN): fire in on_finish (post-response only), milestone trials get
+  a 2100ms gap so the toast never overlaps the next stimulus; indexes computed
+  dynamically (round(total×fraction)) — no hardcoded counts; 100% banner
+  (CASE COMPLETED) on the completion screens; encouragement line on Inv-01 completion.
+
+### Quit flow fixes
+- **Quit-then-CONTINUE no longer skips the question**: each trial + its confirm now
+  form a loop node — CONTINUE re-presents the SAME trial (fresh RT, nothing saved
+  from the interrupted attempt, nothing double-counted).
+- Quit-path simplified: confirm → **consent only** → thank-you card (with debrief
+  line) → auto-redirect to leaderboard. Background survey removed for quitters
+  (completers keep it). Buttons relabeled ออก/QUIT (was ยกเลิก/ABORT).
+
+### Result page / reload
+- Report re-rendered as reusable reportHTML()/fillReport(): reloading after
+  finishing now offers **ดูรายงานผลอีกครั้ง (VIEW REPORT)** — read-only (never
+  re-fires finalize, protecting play-time stats). Persistent `aidtect_last` key
+  powers this + the leaderboard "your row" highlight (was broken: ctx was cleared).
+- Report's final CONTINUE now navigates straight to the leaderboard.
+- Report layout: streak tiles (highest streak / streak bonus), DP breakdown line,
+  centered score zone, mobile tile stacking (DP+time 2-up, rank full-width),
+  more padding around the % and between blocks.
+
+### Selection-effect ghost fix (phones)
+- faceFlash rewritten as a pure CSS keyframe class (.pair-flashed, gold #E5B95C,
+  completes within the post-trial gap, ends at resting state) — replaces the old
+  inline-style + setTimeout amber flash that could ghost behind the next trial.
+
+### live.html + Thai copy
+- QR moved to its own large right-side panel; challenge headline bigger
+  (clamp 2.4vmin–7.2vmin); page now responsive for phones (stacked hero,
+  scrollable, no overflow).
+- Thai copy per owner's tables: welcome story, briefing, ภาพจริง/ภาพที่สร้างด้วย AI
+  buttons, ตรวจสอบหลักฐานรายภาพ, case-closed paragraph, เวลาเฉลี่ยในการตอบ.
+
+### Verification
+- node --check + php -l clean; e2e 9/9; all pages 200 (assets v17); probes cleaned
+  up after testing.
+
 ## 2026-11-03 — Session 19c: polish pass (copy, layout stability, simplified report, live/leaderboard, admin analytics fixes)
 
 ### Copy (TH) per owner review

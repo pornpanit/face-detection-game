@@ -178,7 +178,7 @@ $scatterR2 = $one("SELECT s.session_id, s.cohort, s.alias,
     GROUP BY s.session_id, s.cohort, s.alias");
 // Accuracy distribution by generation (bins)
 $accDist = $one("SELECT s.cohort,
-    ROUND(100*SUM(t.correct)/COUNT(*),0) acc
+    ROUND(100.0*SUM(t.correct)/COUNT(*),0) acc
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round IN ('1','2')
     WHERE s.consent=1 AND s.is_test=0 AND s.completed=1
     GROUP BY s.session_id, s.cohort");
@@ -224,9 +224,9 @@ $recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s
     s.created_at, s.finished_at,
     ROUND(COALESCE(EXTRACT(EPOCH FROM (s.finished_at - s.created_at)), 0) / 60, 1) as play_min,
     COUNT(t.id) trials, COALESCE(SUM(t.correct),0) correct,
-    ROUND(100*COALESCE(SUM(t.correct),0)/NULLIF(COUNT(t.id),0),1) acc_total,
-    ROUND(100*SUM(CASE WHEN t.round='1' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='1' THEN 1 END),0),1) acc_r1,
-    ROUND(100*SUM(CASE WHEN t.round='2' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='2' THEN 1 END),0),1) acc_r2
+    ROUND(100.0*COALESCE(SUM(t.correct),0)/NULLIF(COUNT(t.id),0),1) acc_total,
+    ROUND(100.0*SUM(CASE WHEN t.round='1' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='1' THEN 1 END),0),1) acc_r1,
+    ROUND(100.0*SUM(CASE WHEN t.round='2' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='2' THEN 1 END),0),1) acc_r2
     FROM sessions s LEFT JOIN trials t ON t.session_id=s.session_id AND t.round IN ('1','2')
     GROUP BY s.session_id ORDER BY s.created_at DESC LIMIT 20");
 

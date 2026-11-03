@@ -89,7 +89,7 @@
     </div>
   </div>
 
-  <script src="strings.js?v=15"></script>
+  <script src="strings.js?v=17"></script>
   <script>
     window.GAME_LANG = new URLSearchParams(location.search).get("lang") === "th" ? "th" : "en";
     const L = (en, th) => GAME_LANG === "th" ? th : en;
@@ -98,7 +98,13 @@
     document.getElementById("back").textContent = T("board_back");
     document.getElementById("refresh-label").textContent = L("Refresh", "รีเฟรช");
     const MEDALS = ["🥇", "🥈", "🥉"];
-    const myAlias = (() => { try { return JSON.parse(localStorage.getItem("aidtect_ctx") || "null")?.alias || ""; } catch { return ""; } })();
+    const myAlias = (() => {
+      try {
+        const ctx = JSON.parse(localStorage.getItem("aidtect_ctx") || "null");
+        const last = JSON.parse(localStorage.getItem("aidtect_last") || "null");
+        return (ctx && ctx.alias) || (last && last.alias) || "";
+      } catch { return ""; }
+    })();
 
     async function load() {
       try {

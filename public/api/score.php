@@ -10,7 +10,7 @@ if (!preg_match('/^[0-9a-f]{24}$/', $sid)) json_out(['ok' => false, 'error' => '
 
 try {
     $db = db_research();
-    // v3 (report screen): aggregates only — per-trial correctness is still never exposed.
+    // v4 (report screen): aggregates only — per-trial correctness is still never exposed.
     $st = $db->prepare("SELECT COUNT(*) AS total, COALESCE(SUM(correct),0) AS correct,
                                COALESCE(AVG(rt_ms),0) AS avg_rt
                         FROM trials WHERE session_id = ? AND round IN ('1','2')");
@@ -26,6 +26,32 @@ try {
         $round[$rk] = ['total' => (int) $x['total'], 'correct' => (int) $x['correct'],
                        'avg_rt_ms' => (int) round((float) $x['avg_rt'])];
     }
+
+    /* ── Streak engine (server-side; the client never sees correctness) ──
+       Walk trials in order within each investigation; a streak = consecutive
+       correct answers, resets on a miss AND when a new investigation starts.
+       Bonus: +50 DP for every full 3-in-a-row inside a run (3→50, 6→100, 9→150). */
+    $walk = $db->prepare("SELECT round, correct FROM trials
+                          WHERE session_id = ? AND round IN ('1','2')
+                          ORDER BY round, trial_index");
+    $walk->execute([$sid]);
+    $runsByRound = ['1' => [], '2' => []];
+    $run = 0; $prev = null;
+    foreach ($walk->fetchAll(PDO::FETCH_NUM) as [$rnd, $cor]) {
+        if ($rnd !== $prev) { if ($run > 0 && $prev !== null) $runsByRound[$prev][] = $run; $run = 0; $prev = $rnd; }
+        if ((int) $cor === 1) { $run++; }
+        else { if ($run > 0) $runsByRound[$rnd][] = $run; $run = 0; }
+    }
+    if ($run > 0 && $prev !== null) $runsByRound[$prev][] = $run;
+    $highest = 0; $bonus = 0;
+    foreach (['1', '2'] as $rk) {
+        $rh = 0; $rb = 0;
+        foreach ($runsByRound[$rk] as $len) { $rh = max($rh, $len); $rb += 50 * intdiv($len, 3); }
+        $round[$rk]['highest_streak'] = $rh;
+        $round[$rk]['streak_bonus'] = $rb;
+        $highest = max($highest, $rh); $bonus += $rb;
+    }
+
     // total play time (session wall-clock), for the simplified report screen
     $d = $db->prepare("SELECT EXTRACT(EPOCH FROM (finished_at - created_at)) AS secs
                        FROM sessions WHERE session_id = ?");
@@ -36,6 +62,8 @@ try {
               'correct' => (int) $r['correct'],
               'avg_rt_ms' => (int) round((float) $r['avg_rt']),
               'duration_ms' => ($secs === null || $secs === false) ? null : (int) round(((float) $secs) * 1000),
+              'highest_streak' => $highest,
+              'streak_bonus' => $bonus,
               'r1' => $round['1'], 'r2' => $round['2']]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);

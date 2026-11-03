@@ -30,8 +30,36 @@
 
   const ctxKey = "aidtect_ctx";
   const outboxKey = "aidtect_outbox";
+  const lastKey = "aidtect_last";   // survives session cleanup — powers "view report" + leaderboard highlight
   const S = { lang: null, session: null, plan: null, quitRequest: false, consentVal: 0,
-              birth_year: 0, gender: "", alias: "", jp: null, bgLoad: null, bgDone: false, prizeJoin: false };
+              birth_year: 0, gender: "", alias: "", jp: null, bgLoad: null, bgDone: false, prizeJoin: false,
+              dpDisplay: 0, retryTrial: false };
+
+  /* DP-at-milestones kill switch: set false to hide all mid-game score reveals
+     (research-strict mode). The final report always shows the full breakdown. */
+  const SHOW_DP_MILESTONES = true;
+
+  const saveLast = () => { try { localStorage.setItem(lastKey, JSON.stringify({ sid: S.session, alias: S.alias, lang: S.lang })); } catch {} };
+  const loadLast = () => { try { return JSON.parse(localStorage.getItem(lastKey) || "null"); } catch { return null; } };
+
+  /* ── progress milestones (correctness-free): 25/50/75% fire a short toast
+     AFTER the response (never inside the RT window); 100% lives on completion
+     screens. Computed dynamically from the actual trial count. ── */
+  const ACH_STEPS = [[0.25, "ach25"], [0.5, "ach50"], [0.75, "ach75"]];
+  const milestoneKey = (n, total) => {
+    for (const [frac, key] of ACH_STEPS) if (n === Math.max(1, Math.round(total * frac))) return key;
+    return null;
+  };
+  function milestoneToast(key) {
+    removeStamp();
+    const el = document.createElement("div");
+    el.id = "milestone-toast";
+    el.innerHTML = `<div class="ms-badge">${gfx("detectivebadge.png", "gfx-head")}</div>
+      <div class="ms-text"><b>${T(key)}</b><span>${T(key + "_m")}</span></div>`;
+    document.body.appendChild(el);
+    SoundFX.play("stamp");
+    setTimeout(() => el.remove(), 1600);
+  }
 
   /* ═══════════════════ SOUND ENGINE (WebAudio, zero files) ═══════════════════ */
   const SoundFX = {
@@ -159,18 +187,14 @@
   }
 
   /* ═══════════════════ VISUAL STAMP ( Investigation 1: glow effect, Investigation 2: text stamp ) ═══════════════════ */
-  /* Investigation 1 + practice pair: noticeable scale-up + gold border on selected face */
+  /* Investigation 1 + practice pair: brief gold pulse on the selected face.
+     Pure CSS keyframe class — completes inside the post-trial gap, ends at the
+     resting state, so no inline styles/timers can leak or ghost on mobile. */
   function faceFlash(btnEl) {
     if (!btnEl) return;
-    btnEl.style.transition = "transform .25s ease, border-color .25s ease, box-shadow .25s ease";
-    btnEl.style.transform = "scale(1.08)";
-    btnEl.style.borderColor = "#f5a623";
-    btnEl.style.boxShadow = "0 0 24px rgba(245,166,35,.5)";
-    setTimeout(() => {
-      btnEl.style.transform = "scale(1)";
-      btnEl.style.borderColor = "";
-      btnEl.style.boxShadow = "";
-    }, 500);
+    btnEl.classList.remove("pair-flashed");
+    void btnEl.offsetWidth; // restart the animation if the class is re-applied
+    btnEl.classList.add("pair-flashed");
   }
 
   /* Investigation 2: text stamp (player's explicit choice — safe) */
@@ -384,6 +408,113 @@
     a.click();
   }
 
+  /* ═══════════════════ FINAL REPORT (reusable: live timeline + reload view) ═══════════════════ */
+  function reportHTML() {
+    return `<div class="card report-card">
+      <div class="case-tag">${T("welcome_sub")}</div>
+      <div class="report-head">
+        <div class="diu-emblem diu-emblem--sm">${svgEmblem(56)}</div>
+        <div>
+          <div class="report-unit">${T("report_unit")}</div>
+          <h2>${T("report_h")}</h2>
+        </div>
+      </div>
+      <div class="report-status">${T("report_status")}</div>
+
+      <div class="big-score" id="score">…</div>
+      <div class="dp-rank" id="dp-rank"></div>
+      <div class="streak-row" id="streak-row"></div>
+
+      <h3 class="report-sec">${T("ach_h")}</h3>
+      <div class="ach-row" id="ach-row"></div>
+
+      <div id="score-card-wrap"><canvas id="score-card-canvas"></canvas></div>
+      <div class="card-actions">
+        <button class="jspsych-btn" id="card-save" style="display:none">${T("card_save")}</button>
+        <button class="jspsych-btn jspsych-btn--secondary" id="card-share" style="display:none">${T("card_share")}</button>
+      </div>
+      <p style="margin-top:18px;font-size:1.15rem">
+        <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a>
+      </p></div>`;
+  }
+
+  async function fillReport(finalize) {
+    const el = (id) => document.getElementById(id);
+    if (finalize) {
+      // mark session as finished (live run only — the reload view must NOT re-fire
+      // this: it would overwrite finished_at and corrupt the play-time stat)
+      postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }).catch(() => {});
+    }
+    let pct = 0;
+    try {
+      const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
+      const total = sc && sc.total ? sc.total : 0;
+      const correct = sc && sc.correct ? sc.correct : 0;
+      pct = total ? Math.round((100 * correct) / total) : 0;
+      const streakBonus = (sc && sc.streak_bonus) || 0;
+      const highest = (sc && sc.highest_streak) || 0;
+      const totalDP = correct * 100 + 700 + streakBonus;
+      const rank = getRank(pct);
+      const fmtDur = (ms) => {
+        if (!ms || ms <= 0) return "—";
+        const s = Math.round(ms / 1000);
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      };
+
+      countUp(el("score"), pct, 1400);
+      setTimeout(() => confettiBurst(), 1400);
+
+      el("dp-rank").innerHTML = `
+        <div class="dp-block">
+          <span class="dp-value">${totalDP.toLocaleString()}</span>
+          <span class="dp-label">${T("lbl_dp")}</span>
+          <span class="dp-note">${fmt(T("dp_breakdown"), { c: correct, b: streakBonus })}</span>
+        </div>
+        <div class="dp-block time-block">
+          <span class="dp-value">${fmtDur(sc.duration_ms)}</span>
+          <span class="dp-label">${T("lbl_total_time")}</span>
+        </div>
+        <div class="rank-block">
+          ${gfx("detectivebadge.png", "gfx-file")}
+          <span class="rank-stars">${"★".repeat(rank.num)}${"☆".repeat(5 - rank.num)}</span>
+          <span class="rank-name">${T(rank.key)}</span>
+          <span class="dp-label">${T("lbl_rank")}</span>
+        </div>`;
+
+      el("streak-row").innerHTML = `
+        <div class="dp-block streak-block">
+          <span class="dp-value streak">${highest}</span>
+          <span class="dp-label">${T("streak_highest")}</span>
+        </div>
+        <div class="dp-block streak-block">
+          <span class="dp-value streak">+${streakBonus.toLocaleString()}</span>
+          <span class="dp-label">${T("streak_bonus_lbl")}</span>
+        </div>`;
+
+      const ach = (icon, key, on) => `<div class="ach ${on ? "" : "locked"}" title="${T(key + "_d")}">
+          <div class="ach-icon">${on ? icon : "🔒"}</div>
+          <div class="ach-name">${T(key)}</div>
+        </div>`;
+      el("ach-row").innerHTML =
+        ach("🗂️", "ach_first", !!(sc.r1 && sc.r1.total >= 12)) +
+        ach("📁", "ach_second", !!(sc.r2 && sc.r2.total >= 24)) +
+        ach("✅", "ach_closed", total >= 36) +
+        ach("👁️", "ach_sharp", pct >= 85) +
+        ach("🏆", "ach_perfect", total > 0 && correct === total);
+    } catch (e) {
+      el("dp-rank").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
+    }
+    const canvas = el("score-card-canvas");
+    if (canvas) {
+      renderScoreCard(canvas, S.alias, pct);
+      const saveBtn = el("card-save");
+      const shareBtn = el("card-share");
+      saveBtn.style.display = ""; shareBtn.style.display = "";
+      saveBtn.onclick = () => saveScoreCard(canvas);
+      shareBtn.onclick = () => shareScoreCard(canvas);
+    }
+  }
+
   /* ═══════════════════ DIU VISUAL KIT (inline SVG — no external assets) ═══════════════════ */
   const ACCENT = "#4DA3FF", GOLD = "#E5B95C", LINE = "#2B3C52", SURF2 = "#17263A";
 
@@ -429,12 +560,14 @@
   const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
   const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png", "board.png"];
 
-  /* static trial header: case tag + evidence counter + instant progress bar (no animation
-     inside the RT window — width is set inline at trial start, CSS adds no transition) */
+  /* static trial header: case tag + DP chip + evidence counter + instant progress bar
+     (no animation inside the RT window — width is set inline at trial start, CSS adds no
+     transition; the DP value only changes at transition screens, never during trials) */
   function trialHeader(caseTag, n, total) {
     const pct = Math.max(0, Math.min(100, Math.round(100 * (n - 1) / total)));
     return `<div class="trial-top">
         <span class="case-mini">${caseTag}</span>
+        <span class="dp-chip">${T("dp_chip")} ${S.dpDisplay.toLocaleString()}</span>
         <span class="ev-count">${fmt(T("evidence_n"), { n, total })}</span>
       </div>
       <div class="ev-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
@@ -515,11 +648,16 @@
       <div><button class="jspsych-btn" id="c-yes">${T("consent_yes")}</button>
       <button class="jspsych-btn jspsych-btn--secondary" id="c-no">${T("consent_no")}</button></div></div></div>`;
 
-    const exitPage = () => {
-      gameRoot.innerHTML = `<div class="jspsych-content"><div class="card">
-        <h2>🕵️ ${T("title")}</h2>
-        <p><a class="plain" href="leaderboard.html?lang=${S.lang}" style="font-size:1.3rem">${T("see_board")}</a></p>
+    // thanks card → auto-redirect to the leaderboard
+    // (the background survey is NOT shown on the quit path — completers only)
+    const thanksAndGo = () => {
+      gameRoot.innerHTML = `<div class="jspsych-content"><div class="card" style="text-align:center">
+        <h2>🕵️ ${T("quit_thanks")}</h2>
+        <p class="hint" style="font-size:.85rem">${T("debrief_1")}</p>
+        <p class="hint">${T("going_board")}</p>
         </div></div>`;
+      scrollTop();
+      setTimeout(() => { location.href = `leaderboard.html?lang=${S.lang}`; }, 1600);
     };
 
     const finalize = async (consentVal) => {
@@ -527,88 +665,11 @@
         await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "consent", consent: consentVal });
         await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit", viewport_end: viewportNow() });
       } catch {}
-      exitPage();
+      thanksAndGo();
     };
 
-    // If YES → save consent, show survey, then exit
-    document.getElementById("c-yes").onclick = async () => {
-      try { await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "consent", consent: 1 }); } catch {}
-
-      // Step 2: survey (only if consented)
-      const opts = (arr) => [`<option value="">${T("select")}</option>`, ...arr.map((l, i) => `<option value="${i}">${l}</option>`)].join("");
-      const qs = (id, parent, text, arr) =>
-        `<p class="svq" data-q="${id}"${parent ? ` data-parent="${parent}" style="display:none"` : ""}>
-          <label>${text}<br><select name="${id}"${parent ? "" : " required"}>${opts(arr)}</select></label></p>`;
-
-      gameRoot.innerHTML = `<div class="jspsych-content"><div class="card">
-        <h2>${T("survey_h")}</h2><p class="hint">${T("survey_sub")}</p>
-        ${qs("q1","","q1","opt_ever")}${qs("q2","q1","q2","opt_freq5")}
-        ${qs("q3","","q3","opt_ever")}${qs("q4","q3","q4","opt_freq5")}
-        ${qs("q5","","q5","opt_is")}
-        ${qs("q6","","q6","opt_ever")}${qs("q7","q6","q7","opt_freq5")}
-        ${qs("q8","","q8","opt_fam5")}
-        </div>
-        <div style="text-align:center;margin-top:12px">
-          <button class="jspsych-btn" id="survey-submit">${T("continue")}</button>
-        </div></div>`;
-
-      // Resolve string keys for the survey
-      gameRoot.querySelectorAll("select[name^=q]").forEach(sel => {
-        // Replace question text with proper i18n
-        const label = sel.closest("label");
-        if (label && label.childNodes[0]) {
-          const qKey = sel.name;
-          label.childNodes[0].textContent = T(qKey) + "\n";
-        }
-        // Replace option text
-        [...sel.options].forEach((opt, idx) => {
-          if (idx === 0) { opt.textContent = T("select"); return; }
-          const optKey = sel.name === "q2" || sel.name === "q4" || sel.name === "q7" ? "opt_freq5"
-                       : sel.name === "q8" ? "opt_fam5"
-                       : sel.name === "q5" ? "opt_is" : "opt_ever";
-          const arr = T(optKey);
-          if (arr && arr[idx-1] !== undefined) opt.textContent = arr[idx-1];
-        });
-      });
-
-      // Branching logic (Q2/Q4/Q7 conditional on parent)
-      gameRoot.querySelectorAll("select[name^=q]").forEach(sel => {
-        sel.addEventListener("change", () => {
-          const isYes = sel.value === "0";
-          gameRoot.querySelectorAll(`.svq[data-parent="${sel.name}"]`).forEach(row => {
-            row.style.display = isYes ? "" : "none";
-            row.querySelector("select").required = isYes;
-            if (!isYes) row.querySelector("select").value = "";
-          });
-        });
-      });
-
-      // Survey submit
-      document.getElementById("survey-submit").onclick = async () => {
-        // Validate required selects
-        const required = [...gameRoot.querySelectorAll("select[required]")];
-        const missing = required.filter(s => !s.value);
-        if (missing.length > 0) { missing[0].focus(); return; }
-
-        const val = (id) => {
-          const el = gameRoot.querySelector(`select[name="${id}"]`);
-          return el && el.value !== "" ? Number(el.value) : null;
-        };
-        const yn = (v) => v === null ? null : (v === 0 ? 1 : 0);
-        const fam = (v) => v === null ? null : v + 1;
-        const f = {
-          f1: yn(val("q1")), f2: val("q2"), f3: yn(val("q3")), f4: val("q4"),
-          f5: yn(val("q5")), f6: yn(val("q6")), f7: val("q7"), f8: fam(val("q8")),
-        };
-        try {
-          await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "survey", ...f });
-          await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "quit", viewport_end: viewportNow() });
-        } catch {}
-        exitPage();
-      };
-    };
-
-    // If NO → skip survey, exit directly
+    // consent → (saved server-side) → leaderboard
+    document.getElementById("c-yes").onclick = () => finalize(1);
     document.getElementById("c-no").onclick = () => finalize(0);
   }
 
@@ -617,7 +678,20 @@
     await flushOutbox();
     setupMuteToggle();
     const ctx = loadCtx();
-    if (!ctx || !ctx.sid) return stage1();
+    const last = loadLast();
+    if (!ctx || !ctx.sid) {
+      // finished the mission on an earlier visit → offer the saved report
+      if (last && last.sid) {
+        let stl = null;
+        try { stl = await (await fetch(`${API}/state.php?session_id=${last.sid}`)).json(); } catch { stl = null; }
+        if (stl && stl.ok && stl.completed) {
+          S.lang = last.lang || "en"; window.GAME_LANG = S.lang;
+          S.session = last.sid; S.alias = last.alias || "";
+          return playedScreen();
+        }
+      }
+      return stage1();
+    }
     let st = null;
     try { st = await (await fetch(`${API}/state.php?session_id=${ctx.sid}`)).json(); } catch { st = null; }
     if (!st || !st.ok) { clearCtx(); return stage1(); }
@@ -638,9 +712,20 @@
   function playedScreen() {
     const root = fullScreenCard(`<div class="card"><div class="case-tag">${T("title")}</div>
       <h2>${T("played_h")}</h2><p>${T("played_sub")}</p>
-      <p><a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a></p>
-      <button class="jspsych-btn jspsych-btn--secondary" id="again">${T("play_again")}</button></div>`);
+      <div class="card-actions" style="justify-content:center">
+        <button class="jspsych-btn" id="view-report">${T("view_report")}</button>
+        <button class="jspsych-btn jspsych-btn--secondary" id="again">${T("play_again")}</button>
+      </div>
+      <p style="margin-top:10px"><a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a></p></div>`);
     root.querySelector("#again").onclick = () => { clearCtx(); location.reload(); };
+    root.querySelector("#view-report").onclick = () => {
+      // read-only re-render of the saved report (never re-fires finalize — that
+      // would overwrite finished_at and corrupt the play-time stat)
+      fullScreenCard(reportHTML());
+      scrollTop();
+      SoundFX.play("fanfare");
+      fillReport(false);
+    };
   }
 
   function resumeScreen(saved) {
@@ -767,7 +852,7 @@
       });
       if (res && res.ok) {
         S.session = res.session_id; S.plan = res.plan;
-        startBgPreload(S.plan); saveCtx();
+        startBgPreload(S.plan); saveCtx(); saveLast();
         stage2({ practice: [], r1: [], r2: [] });
         return;
       }
@@ -822,10 +907,21 @@
             jsPsych.endExperiment();   // end timeline (no message — quitFlow renders the exit UI)
             quitFlow();
           }
-          else { S.quitRequest = false; }
+          else { S.quitRequest = false; S.retryTrial = true; }
         },
       }],
       conditional_function: () => S.quitRequest === true,
+    });
+
+    // [trial + quit-confirm] loop node — if the player tapped QUIT on a trial but chose
+    // CONTINUE, the SAME trial is re-presented (fresh RT, nothing skipped, nothing
+    // double-saved: the interrupted attempt was never recorded).
+    const withQuitGuard = (trialNode) => ({
+      timeline: [trialNode, quitConfirmNode()],
+      loop_function: () => {
+        if (S.retryTrial) { S.retryTrial = false; return true; }
+        return false;
+      },
     });
 
     // ── training ──
@@ -923,7 +1019,8 @@
     // ── Investigation 01: 12 × 2AFC ──
     plan.round1.forEach((t, i) => {
       if (done.r1.has(i + 1)) return;
-      timeline.push({
+      const msKey = milestoneKey(i + 1, 12);
+      timeline.push(withQuitGuard({
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `${trialHeader(T("case1_tag"), i + 1, 12)}
@@ -937,14 +1034,14 @@
           r1Played++;
           SoundFX.play("shutter");
           const btn = document.querySelector(`[data-choice="${d.response}"]`);
-          faceFlash(btn);  // golden glow on selected face — no text, no correctness info
+          faceFlash(btn);  // gold pulse on selected face — no text, no correctness info
           const chosen = t.ai_side === "left"
             ? (d.response === 0 ? t.ai.id : t.real.id) : (d.response === 0 ? t.real.id : t.ai.id);
           saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) });
+          if (msKey) milestoneToast(msKey);   // progress toast — post-response only
         },
-        post_trial_gap: GAP,
-      });
-      timeline.push(quitConfirmNode());
+        post_trial_gap: msKey ? 2100 : GAP,   // room for the toast before the next stimulus
+      }));
     });
 
     // ── Investigation 01 completed (resume-safe: shows once, before any R2 trial) ──
@@ -957,12 +1054,29 @@
             <span class="case-folder">${gfx("detectivebadge.png", "gfx-badge")}</span>
             <div><h2>${T("inv1_done_h")}</h2></div>
           </div>
+          <div class="ms100-banner">
+            <b>${T("ach100")}</b>
+            <span>${T("ach100_m")}</span>
+          </div>
           <p>${T("inv1_done_p1")}</p>
           ${evidenceChips(4, T("evidence_collected"))}
+          ${SHOW_DP_MILESTONES ? `<div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>` : ""}
           <p class="hint">${T("inv1_done_p2")}</p>
+          <p class="enc-line">${T("enc_half")}</p>
         </div>`,
         choices: [() => T("next_case")],
-        on_load: () => { scrollTop(); SoundFX.play("stamp"); confettiBurst(1400); },
+        on_load: () => {
+          scrollTop(); SoundFX.play("stamp"); confettiBurst(1400);
+          if (SHOW_DP_MILESTONES) (async () => {
+            try {
+              const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
+              const r1 = (sc && sc.r1) || { correct: 0, streak_bonus: 0 };
+              S.dpDisplay = r1.correct * 100 + r1.streak_bonus + 200;  // subtotal after Inv 01
+              const v = document.querySelector("#ms1-dp .dp-value");
+              if (v) v.textContent = S.dpDisplay.toLocaleString();
+            } catch {}
+          })();
+        },
       }],
       conditional_function: () => (r1Done0 + r1Played) >= 12 && done.r2.size === 0,
     });
@@ -973,7 +1087,8 @@
     // ── Investigation 02: 24 × AI/Real ──
     plan.round2.forEach((t, i) => {
       if (done.r2.has(i + 1)) return;
-      timeline.push({
+      const msKey = milestoneKey(i + 1, 24);
+      timeline.push(withQuitGuard({
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `${trialHeader(T("case2_tag"), i + 1, 24)}
@@ -989,10 +1104,10 @@
           stampOverlay(d.response === 0 ? "ai" : "real");
           saveTrial({ session_id: S.session, round: "2", trial_index: i + 1, image_id: t.id,
                       response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) });
+          if (msKey) milestoneToast(msKey);
         },
-        post_trial_gap: GAP,
-      });
-      timeline.push(quitConfirmNode());
+        post_trial_gap: msKey ? 2100 : GAP,
+      }));
     });
 
     // ── CASE CLOSED (both investigations done; report follows consent/survey/prize) ──
@@ -1005,11 +1120,27 @@
             <span class="case-folder stamp-wrap">${gfx("file.png", "gfx-badge")}<span class="stamp-close">CLOSED</span></span>
             <div><h2>${T("case_closed_h")}</h2></div>
           </div>
+          <div class="ms100-banner">
+            <b>${T("ach100")}</b>
+            <span>${T("ach100_m")}</span>
+          </div>
           <p>${T("case_closed_p")}</p>
           ${evidenceChips(8, T("evidence_collected"))}
+          ${SHOW_DP_MILESTONES ? `<div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>` : ""}
         </div>`,
         choices: [() => T("case_closed_btn")],
-        on_load: () => { scrollTop(); SoundFX.play("whoosh"); },
+        on_load: () => {
+          scrollTop(); SoundFX.play("whoosh");
+          if (SHOW_DP_MILESTONES) (async () => {
+            try {
+              const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
+              const c = (sc && sc.correct) || 0, sb = (sc && sc.streak_bonus) || 0;
+              S.dpDisplay = c * 100 + 700 + sb;   // full total
+              const v = document.querySelector("#ms2-dp .dp-value");
+              if (v) v.textContent = S.dpDisplay.toLocaleString();
+            } catch {}
+          })();
+        },
       }],
       conditional_function: () => (r2Done0 + r2Played) >= 24,
     });
@@ -1107,98 +1238,17 @@
     // ── FINAL INVESTIGATION REPORT — the reward moment (every number comes from the server) ──
     timeline.push({
       type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card report-card">
-        <div class="case-tag">${T("welcome_sub")}</div>
-        <div class="report-head">
-          <div class="diu-emblem diu-emblem--sm">${svgEmblem(56)}</div>
-          <div>
-            <div class="report-unit">${T("report_unit")}</div>
-            <h2>${T("report_h")}</h2>
-          </div>
-        </div>
-        <div class="report-status">${T("report_status")}</div>
-
-        <div class="big-score" id="score">…</div>
-        <div class="dp-rank" id="dp-rank"></div>
-
-        <h3 class="report-sec">${T("ach_h")}</h3>
-        <div class="ach-row" id="ach-row"></div>
-
-        <div id="score-card-wrap"><canvas id="score-card-canvas"></canvas></div>
-        <div class="card-actions">
-          <button class="jspsych-btn" id="card-save" style="display:none">${T("card_save")}</button>
-          <button class="jspsych-btn jspsych-btn--secondary" id="card-share" style="display:none">${T("card_share")}</button>
-        </div>
-        <p style="margin-top:18px;font-size:1.15rem">
-          <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a>
-        </p></div>`,
+      stimulus: reportHTML,
       choices: [() => T("continue")],
       on_load: async () => {
         scrollTop();
         SoundFX.play("fanfare");
-        // mark session as finished (always fires, regardless of consent)
-        postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }).catch(() => {});
-        const el = (id) => document.getElementById(id);
-        let pct = 0;
-        try {
-          const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
-          const total = sc && sc.total ? sc.total : 0;
-          const correct = sc && sc.correct ? sc.correct : 0;
-          pct = total ? Math.round((100 * correct) / total) : 0;
-          const totalDP = correct * 100 + 700;   // performance points + completion bonuses (200+200+300)
-          const rank = getRank(pct);             // rank from accuracy (= performance points) only
-          const fmtDur = (ms) => {
-            if (!ms || ms <= 0) return "—";
-            const s = Math.round(ms / 1000);
-            return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-          };
-
-          countUp(el("score"), pct, 1400);
-          setTimeout(() => confettiBurst(), 1400);
-
-          el("dp-rank").innerHTML = `
-            <div class="dp-block">
-              <span class="dp-value">${totalDP.toLocaleString()}</span>
-              <span class="dp-label">${T("lbl_dp")}</span>
-              <span class="dp-note">${T("dp_bonus_note")}</span>
-            </div>
-            <div class="dp-block time-block">
-              <span class="dp-value">${fmtDur(sc.duration_ms)}</span>
-              <span class="dp-label">${T("lbl_total_time")}</span>
-            </div>
-            <div class="rank-block">
-              ${gfx("detectivebadge.png", "gfx-file")}
-              <span class="rank-stars">${"★".repeat(rank.num)}${"☆".repeat(5 - rank.num)}</span>
-              <span class="rank-name">${T(rank.key)}</span>
-              <span class="dp-label">${T("lbl_rank")}</span>
-            </div>`;
-
-          const ach = (icon, key, on) => `<div class="ach ${on ? "" : "locked"}" title="${T(key + "_d")}">
-              <div class="ach-icon">${on ? icon : "🔒"}</div>
-              <div class="ach-name">${T(key)}</div>
-            </div>`;
-          el("ach-row").innerHTML =
-            ach("🗂️", "ach_first", !!(sc.r1 && sc.r1.total >= 12)) +
-            ach("📁", "ach_second", !!(sc.r2 && sc.r2.total >= 24)) +
-            ach("✅", "ach_closed", total >= 36) +
-            ach("👁️", "ach_sharp", pct >= 85) +
-            ach("🏆", "ach_perfect", total > 0 && correct === total);
-        } catch (e) {
-          el("dp-rank").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
-        }
-        const canvas = el("score-card-canvas");
-        if (canvas) {
-          renderScoreCard(canvas, S.alias, pct);
-          const saveBtn = el("card-save");
-          const shareBtn = el("card-share");
-          saveBtn.style.display = ""; shareBtn.style.display = "";
-          saveBtn.onclick = () => saveScoreCard(canvas);
-          shareBtn.onclick = () => shareScoreCard(canvas);
-        }
+        await fillReport(true);
       },
       on_finish: async () => {
         await flushOutbox();
         clearCtx();
+        location.href = `leaderboard.html?lang=${S.lang}`;   // straight to the board
       },
     });
 
