@@ -80,20 +80,35 @@ $funnel = [
 ];
 
 /* ═══ INVESTIGATION 1 (2AFC) ═══ */
-// AI faces spotted per type (gan/diffusion ONLY — "real" rows in R1 = wrong answers, excluded by design)
-$r1Spotted = $one("SELECT t.image_type, COUNT(*) n, ROUND(100*AVG(t.correct),1) pct
-    FROM trials t JOIN sessions s ON s.session_id=t.session_id
-    WHERE s.consent=1 AND s.is_test=0 AND t.round='1' AND t.image_type IN ('gan','diffusion')
-    GROUP BY t.image_type ORDER BY t.image_type");
+// Presented-AI-type: R1 rows record the TAPPED face — if the player tapped the real
+// face (wrong), the AI type of the pair is recovered from pair_image_id → images.
+// Without this, filtering by image_type selects only correct answers (always 100%).
+$r1PairType = "CASE WHEN t.image_type IN ('gan','diffusion') THEN t.image_type ELSE aiimg.source END";
+$r1Spotted = $one("SELECT * FROM (
+      SELECT $r1PairType AS ptype, COUNT(*) n, ROUND(100*AVG(t.correct),1) pct
+      FROM trials t JOIN sessions s ON s.session_id=t.session_id
+      LEFT JOIN images aiimg ON aiimg.image_id = t.pair_image_id
+      WHERE s.consent=1 AND s.is_test=0 AND t.round='1'
+      GROUP BY 1
+    ) x WHERE x.ptype IN ('gan','diffusion') ORDER BY x.ptype");
 $r1RtHist = $one("SELECT
     SUM(CASE WHEN t.rt_ms<1000 THEN 1 ELSE 0 END) b1, SUM(CASE WHEN t.rt_ms>=1000 AND t.rt_ms<2000 THEN 1 ELSE 0 END) b2,
     SUM(CASE WHEN t.rt_ms>=2000 AND t.rt_ms<3000 THEN 1 ELSE 0 END) b3, SUM(CASE WHEN t.rt_ms>=3000 AND t.rt_ms<5000 THEN 1 ELSE 0 END) b4,
     SUM(CASE WHEN t.rt_ms>=5000 AND t.rt_ms<8000 THEN 1 ELSE 0 END) b5, SUM(CASE WHEN t.rt_ms>=8000 THEN 1 ELSE 0 END) b6
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='1'");
-$r1RtByType = $one("SELECT t.image_type, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
+$r1RtStats = $db->query("SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY t.rt_ms) med,
+    percentile_cont(0.9) WITHIN GROUP (ORDER BY t.rt_ms) p90, COUNT(*) n
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
-    WHERE s.consent=1 AND s.is_test=0 AND t.round='1' GROUP BY t.image_type ORDER BY t.image_type");
+    WHERE s.consent=1 AND s.is_test=0 AND t.round='1'")->fetch();
+// RT of the PAIR grouped by the AI family shown alongside the real face
+$r1RtByType = $one("SELECT * FROM (
+      SELECT $r1PairType AS ptype, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
+      FROM trials t JOIN sessions s ON s.session_id=t.session_id
+      LEFT JOIN images aiimg ON aiimg.image_id = t.pair_image_id
+      WHERE s.consent=1 AND s.is_test=0 AND t.round='1'
+      GROUP BY 1
+    ) x WHERE x.ptype IN ('gan','diffusion') ORDER BY x.ptype");
 $r1AccByCohort = $one("SELECT s.cohort, ROUND(100*AVG(t.correct),1) pct, COUNT(*) n
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round='1'
     WHERE s.consent=1 AND s.is_test=0 GROUP BY s.cohort ORDER BY s.cohort");
@@ -108,13 +123,21 @@ $r2RtHist = $one("SELECT
     SUM(CASE WHEN t.rt_ms>=5000 AND t.rt_ms<8000 THEN 1 ELSE 0 END) b5, SUM(CASE WHEN t.rt_ms>=8000 THEN 1 ELSE 0 END) b6
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2'");
+$r2RtStats = $db->query("SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY t.rt_ms) med,
+    percentile_cont(0.9) WITHIN GROUP (ORDER BY t.rt_ms) p90, COUNT(*) n
+    FROM trials t JOIN sessions s ON s.session_id=t.session_id
+    WHERE s.consent=1 AND s.is_test=0 AND t.round='2'")->fetch();
 $r2RtByType = $one("SELECT t.image_type, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2' GROUP BY t.image_type ORDER BY t.image_type");
 $r2AccByCohort = $one("SELECT s.cohort, ROUND(100*AVG(t.correct),1) pct, COUNT(*) n
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round='2'
     WHERE s.consent=1 AND s.is_test=0 GROUP BY s.cohort ORDER BY s.cohort");
-$bias = $one("SELECT s.cohort, ROUND(100*AVG(t.response),1) pct_ai, COUNT(*) n
+// Response tendency split by what was actually shown (clearer than one blended %)
+$bias = $one("SELECT s.cohort,
+    ROUND(100*AVG(CASE WHEN t.image_type<>'real' THEN t.response END),1) pct_ai_on_ai,
+    ROUND(100*AVG(CASE WHEN t.image_type='real' THEN t.response END),1) pct_ai_on_real,
+    COUNT(*) n
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round='2'
     WHERE s.consent=1 AND s.is_test=0 GROUP BY s.cohort ORDER BY s.cohort");
 // Confusion matrix (R2 only): TP=AI said AI, FN=AI said Real, FP=Real said AI, TN=Real said Real
@@ -125,6 +148,21 @@ $cm = $db->query("SELECT
     SUM(CASE WHEN t.image_type='real' AND t.correct=1 THEN 1 ELSE 0 END) tn
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2'")->fetch();
+
+/* ═══ BY GENERATOR MODEL & TRIAL POSITION ═══ */
+// R2 only (model = the shown image's generator; ffhq = real → correct-rejection rate)
+$byModel = $one("SELECT t.model, COUNT(*) n, ROUND(100*AVG(t.correct),1) pct, ROUND(AVG(t.rt_ms)) rt
+    FROM trials t JOIN sessions s ON s.session_id=t.session_id
+    WHERE s.consent=1 AND s.is_test=0 AND t.round='2' AND t.model<>''
+    GROUP BY t.model ORDER BY pct DESC");
+// Accuracy across trial position (learning / fatigue curve)
+$posAcc = [];
+foreach ($one("SELECT t.round, t.trial_index, ROUND(100*AVG(t.correct),1) pct
+    FROM trials t JOIN sessions s ON s.session_id=t.session_id
+    WHERE s.consent=1 AND s.is_test=0 AND t.round IN ('1','2')
+    GROUP BY t.round, t.trial_index ORDER BY t.round, t.trial_index") as $p) {
+    $posAcc[$p['round']][(int)$p['trial_index']] = (float)$p['pct'];
+}
 
 /* ═══ PERFORMANCE ANALYSIS ═══ */
 // Speed-accuracy scatter: SEPARATE R1 and R2 (per participant, RT in seconds)
@@ -173,6 +211,14 @@ for ($q = 1; $q <= 8; $q++) {
     $surveyData[$q] = $rows;
 }
 
+/* ═══ PRIZE DRAW ENTRIES (separate database, isolated credentials) ═══ */
+$prizeCount = 0; $prizeRows = []; $prizeErr = null;
+try {
+    $pdb = db_prize();
+    $prizeCount = (int) $pdb->query("SELECT COUNT(*) FROM prize_contacts")->fetchColumn();
+    $prizeRows = $pdb->query("SELECT alias, contact, created_at FROM prize_contacts ORDER BY created_at DESC LIMIT 50")->fetchAll();
+} catch (PDOException $e) { $prizeErr = 'prize database unavailable'; }
+
 /* ═══ RECENT SESSIONS ═══ */
 $recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s.consent, s.completed, s.is_test,
     s.created_at, s.finished_at,
@@ -187,6 +233,16 @@ $recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s
 /* ═══ HELPERS ═══ */
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 function emptyState() { return '<div class="empty">waiting for data…</div>'; }
+function posChart(array $data, int $maxIdx, string $color): string {
+  $cols = '';
+  for ($i = 1; $i <= $maxIdx; $i++) {
+    $p = $data[$i] ?? null;
+    $h = $p === null ? 1 : max(3, (int)round($p));
+    $tip = $p === null ? 'no data' : $p.'%';
+    $cols .= "<div class='poscol' title='trial {$i}: {$tip}' style='height:{$h}%;background:{$color};opacity:".( $p===null?0.15:0.85 )."'></div>";
+  }
+  return "<div class='posrow'>{$cols}</div>";
+}
 function bars(array $data, string $suffix=''): string {
     if (!array_filter($data, fn($d)=>$d[1]>0)) return emptyState();
     $max = max(1, max(array_map(fn($d)=>(float)$d[1], $data)));
@@ -303,6 +359,10 @@ tr:hover td{background:#f7f1e3}
 .survey-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .survey-q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
 .survey-q h4{font-size:.8rem;font-weight:700;margin-bottom:8px;color:var(--ink)}
+/* trial-position mini columns */
+.posrow{display:flex;align-items:flex-end;gap:3px;height:92px;margin:8px 0 4px}
+.poscol{flex:1;min-width:5px;border-radius:3px 3px 0 0}
+.posaxis{display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted)}
 footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
 @media(max-width:640px){.bar-label{width:90px;font-size:.72rem}.kpi b{font-size:1.4rem}}
 </style></head><body>
@@ -355,18 +415,21 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
 <b>% spotted</b> = how often they correctly identified the AI face. Wrong answers (tapping the real face)
 are implicit (100% − spotted%). No "real accuracy" exists in this round by design.</div>
 <div class="grid">
-  <div class="card"><h3>AI faces spotted by type (%)</h3>
-    <?= bars(array_map(fn($r)=>["{$r['image_type']} (n={$r['n']})",$r['pct']],$r1Spotted),'%') ?>
-    <div class="note">gan = StyleGAN2 · diffusion = SD 1.5 · lower RT = faster</div></div>
+  <div class="card"><h3>AI faces spotted by pair type (%)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['ptype']} vs real (n={$r['n']})",$r['pct']],$r1Spotted),'%') ?>
+    <div class="note">% = correct ÷ all trials where that AI family was shown next to a real face (wrong taps included)</div></div>
   <div class="card"><h3>Accuracy by cohort (%)</h3>
     <?= bars(array_map(fn($r)=>["{$r['cohort']} (n={$r['n']})",$r['pct']],$r1AccByCohort),'%') ?></div>
   <?php if ($r1RtHist): $r=$r1RtHist[0]; ?>
-  <div class="card"><h3>RT distribution (ms)</h3>
+  <div class="card"><h3>RT distribution (number of trials)</h3>
     <?php $rtRows=[['<1s',$r['b1']],['1–2s',$r['b2']],['2–3s',$r['b3']],['3–5s',$r['b4']],['5–8s',$r['b5']],['8s+',$r['b6']]];
-    echo bars($rtRows); ?></div>
+    echo bars($rtRows);
+    $st=$r1RtStats; ?>
+    <div class="note">median <?= round($st['med']/1000,1) ?>s · 90% answered within <?= round($st['p90']/1000,1) ?>s · n=<?= (int)$st['n'] ?> · right-skewed shape is normal for RT data</div></div>
   <?php else: ?><div class="card"><h3>RT distribution</h3><?= emptyState() ?></div><?php endif; ?>
-  <div class="card"><h3>Mean RT by image type (ms)</h3>
-    <?= bars(array_map(fn($r)=>["{$r['image_type']} (n={$r['n']})",$r['avg_rt']],$r1RtByType)) ?></div>
+  <div class="card"><h3>Mean RT by pair type (ms)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['ptype']} vs real (n={$r['n']})",$r['avg_rt']],$r1RtByType)) ?>
+    <div class="note">both faces are shown together — RT belongs to the pair, not one image</div></div>
 </div>
 
 <!-- ═══ INVESTIGATION 2 ═══ -->
@@ -379,13 +442,21 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
     <div class="note">gan/diffusion = hit rate (AI→"AI") · real = correct rejection (real→"Real")</div></div>
   <div class="card"><h3>Accuracy by cohort (%)</h3>
     <?= bars(array_map(fn($r)=>["{$r['cohort']} (n={$r['n']})",$r['pct']],$r2AccByCohort),'%') ?></div>
-  <div class="card"><h3>Response bias — % labeled AI</h3>
-    <?= bars(array_map(fn($r)=>["{$r['cohort']} (n={$r['n']})",$r['pct_ai']],$bias),'%') ?>
-    <div class="note">50% = perfectly unbiased · >50% = biased toward AI · <50% = biased toward Real</div></div>
+  <div class="card"><h3>Response tendency — % who answered "AI"</h3>
+    <?php
+    $biasRows = [];
+    foreach ($bias as $b) {
+      $biasRows[] = ["{$b['cohort']} — shown AI face (n={$b['n']})", $b['pct_ai_on_ai']];
+      $biasRows[] = ["{$b['cohort']} — shown real face", $b['pct_ai_on_real']];
+    }
+    echo bars($biasRows, '%'); ?>
+    <div class="note">"shown AI face" = hit rate (should be high) · "shown real face" = false-alarm rate (should be low) · the gap between them is detection sensitivity</div></div>
   <?php if ($r2RtHist): $r=$r2RtHist[0]; ?>
-  <div class="card"><h3>RT distribution (ms)</h3>
+  <div class="card"><h3>RT distribution (number of trials)</h3>
     <?php $rtRows2=[['<1s',$r['b1']],['1–2s',$r['b2']],['2–3s',$r['b3']],['3–5s',$r['b4']],['5–8s',$r['b5']],['8s+',$r['b6']]];
-    echo bars($rtRows2); ?></div>
+    echo bars($rtRows2);
+    $st=$r2RtStats; ?>
+    <div class="note">median <?= round($st['med']/1000,1) ?>s · 90% answered within <?= round($st['p90']/1000,1) ?>s · n=<?= (int)$st['n'] ?></div></div>
   <?php else: ?><div class="card"><h3>RT distribution</h3><?= emptyState() ?></div><?php endif; ?>
   <div class="card"><h3>Mean RT by image type (ms)</h3>
     <?= bars(array_map(fn($r)=>["{$r['image_type']} (n={$r['n']})",$r['avg_rt']],$r2RtByType)) ?></div>
@@ -393,25 +464,30 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 
 <!-- Confusion Matrix -->
 <div class="card" style="margin-top:14px">
-  <h3>Confusion Matrix — Investigation 2</h3>
-  <?php $cmTotal = max(1, (int)$cm['tp'] + (int)$cm['fn'] + (int)$cm['fp'] + (int)$cm['tn']); ?>
+  <h3>Confusion Matrix — Investigation 2 <span class="tag" style="font-size:.7rem;color:var(--muted)">(percentages within each truth row)</span></h3>
+  <?php
+  $tp=(int)$cm['tp']; $fn=(int)$cm['fn']; $fp=(int)$cm['fp']; $tn=(int)$cm['tn'];
+  $aiN = max(1, $tp+$fn); $realN = max(1, $fp+$tn); $cmTotal = max(1, $tp+$fn+$fp+$tn);
+  ?>
   <div class="cm-grid">
     <div class="cm-head"></div>
     <div class="cm-head">Said "AI"</div>
     <div class="cm-head">Said "Real"</div>
-    <div class="cm-label">AI face<br><small>(truth)</small></div>
-    <div class="cm-cell cm-good"><b><?= round(100*(int)$cm['tp']/$cmTotal) ?>%</b><span>Hit ✓ (TP)<br><?= (int)$cm['tp'] ?> trials</span></div>
-    <div class="cm-cell cm-bad"><b><?= round(100*(int)$cm['fn']/$cmTotal) ?>%</b><span>Miss ✗ (FN)<br><?= (int)$cm['fn'] ?> trials</span></div>
-    <div class="cm-label">Real face<br><small>(truth)</small></div>
-    <div class="cm-cell cm-bad"><b><?= round(100*(int)$cm['fp']/$cmTotal) ?>%</b><span>False alarm ✗ (FP)<br><?= (int)$cm['fp'] ?> trials</span></div>
-    <div class="cm-cell cm-good"><b><?= round(100*(int)$cm['tn']/$cmTotal) ?>%</b><span>Correct reject ✓ (TN)<br><?= (int)$cm['tn'] ?> trials</span></div>
+    <div class="cm-label">AI face<br><small>(truth · <?= $tp+$fn ?>)</small></div>
+    <div class="cm-cell cm-good"><b><?= round(100*$tp/$aiN) ?>%</b><span>Hit ✓ (TP)<br><?= $tp ?> trials</span></div>
+    <div class="cm-cell cm-bad"><b><?= round(100*$fn/$aiN) ?>%</b><span>Miss ✗ (FN)<br><?= $fn ?> trials</span></div>
+    <div class="cm-label">Real face<br><small>(truth · <?= $fp+$tn ?>)</small></div>
+    <div class="cm-cell cm-bad"><b><?= round(100*$fp/$realN) ?>%</b><span>False alarm ✗ (FP)<br><?= $fp ?> trials</span></div>
+    <div class="cm-cell cm-good"><b><?= round(100*$tn/$realN) ?>%</b><span>Correct reject ✓ (TN)<br><?= $tn ?> trials</span></div>
   </div>
   <?php
-  $pr = ((int)($cm['tp']??0)+(int)($cm['fp']??0))>0 ? round(100*(int)$cm['tp']/((int)$cm['tp']+(int)$cm['fp']),1) : 0;
-  $rc = ((int)($cm['tp']??0)+(int)($cm['fn']??0))>0 ? round(100*(int)$cm['tp']/((int)$cm['tp']+(int)$cm['fn']),1) : 0;
+  $pr = ($tp+$fp)>0 ? round(100*$tp/($tp+$fp),1) : 0;
+  $rc = ($tp+$fn)>0 ? round(100*$tp/($tp+$fn),1) : 0;
   $f1 = ($pr+$rc)>0 ? round(2*$pr*$rc/($pr+$rc),1) : 0;
+  $overall = round(100*($tp+$tn)/$cmTotal,1);
   ?>
-  <div style="display:flex;gap:20px;justify-content:center;margin-top:10px">
+  <div style="display:flex;gap:20px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+    <div style="text-align:center"><b style="font-size:1.4rem;color:var(--good)"><?= $overall ?>%</b><br><small>Overall accuracy</small></div>
     <div style="text-align:center"><b style="font-size:1.4rem;color:var(--accent)"><?= $pr ?>%</b><br><small>Precision</small></div>
     <div style="text-align:center"><b style="font-size:1.4rem;color:var(--accent)"><?= $rc ?>%</b><br><small>Recall</small></div>
     <div style="text-align:center"><b style="font-size:1.4rem;color:var(--accent)"><?= $f1 ?>%</b><br><small>F1</small></div>
@@ -491,6 +567,27 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
     </div>
     <?php endif; ?>
   </div>
+  <div class="card"><h3>Accuracy by generator model — Investigation 2 (%)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['model']} (n={$r['n']})",$r['pct']],$byModel),'%') ?>
+    <div class="note">ffhq = real faces (bar = correct-rejection rate) · others = AI models (bar = hit rate)</div></div>
+  <div class="card"><h3>Mean RT by generator model — Investigation 2 (ms)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['model']} (n={$r['n']})",$r['rt']],$byModel)) ?></div>
+  <div class="card" style="grid-column:1/-1"><h3>Accuracy across trial position <span class="tag" style="font-size:.7rem;color:var(--muted)">(learning / fatigue curve · bar height = % correct)</span></h3>
+    <?php if (empty($posAcc['1']) && empty($posAcc['2'])): ?><?= emptyState() ?><?php else: ?>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
+      <div>
+        <div style="font-size:.78rem;font-weight:700;margin-bottom:4px;text-align:center">Investigation 1 (trials 1–12)</div>
+        <?= posChart($posAcc['1'] ?? [], 12, '#3f7cac') ?>
+        <div class="posaxis"><span>1</span><span>6</span><span>12</span></div>
+      </div>
+      <div>
+        <div style="font-size:.78rem;font-weight:700;margin-bottom:4px;text-align:center">Investigation 2 (trials 1–24)</div>
+        <?= posChart($posAcc['2'] ?? [], 24, '#5f8f5e') ?>
+        <div class="posaxis"><span>1</span><span>12</span><span>24</span></div>
+      </div>
+    </div>
+    <?php endif; ?>
+  </div>
 </div>
 
 <!-- ═══ SURVEY ═══ -->
@@ -512,7 +609,7 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
         echo "<span style='width:70px;text-align:right;color:var(--muted)'>{$optLabel}</span>";
         echo "<div style='flex:1;background:#ece6d6;border-radius:4px;height:14px;overflow:hidden'>";
         echo "<div style='width:{$pct}%;height:100%;background:var(--accent);border-radius:4px'></div></div>";
-        echo "<span style='width:45px;font-weight:700'>{$pct}%</span></div>";
+        echo "<span style='width:78px;font-weight:700;text-align:right'>{$r['n']} · {$pct}%</span></div>";
       }
     }
     ?>
@@ -555,16 +652,27 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 <?php endif; ?>
 </div>
 
-<!-- ═══ DOWNLOADS ═══ -->
-<h2 class="sec">Research exports</h2>
+<!-- ═══ PRIZE DRAW ENTRIES ═══ -->
+<h2 class="sec">Prize draw entries <span class="tag">(separate database · never joined to research data)</span></h2>
 <div class="card">
-  <p style="font-size:.85rem;color:var(--muted);margin-bottom:6px">Consented, non-test sessions only.</p>
-  <a class="dl" href="api/export.php?type=sessions">⬇ sessions.csv</a>
-  <a class="dl" href="api/export.php?type=trials">⬇ trials.csv</a>
-  <a class="dl" href="api/export.php?type=dprime">⬇ dprime_inputs.csv</a>
+  <?php if ($prizeErr): ?>
+    <p style="font-size:.85rem;color:var(--bad)"><?= h($prizeErr) ?></p>
+  <?php else: ?>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:6px"><?= $prizeCount ?> registered · newest 50 shown</p>
+    <a class="dl" href="api/export.php?type=prize">⬇ prize_entries.csv</a>
+    <?php if ($prizeRows): ?>
+    <div class="tbl-wrap" style="margin-top:12px"><table>
+    <thead><tr><th>#</th><th>codename</th><th>contact</th><th>registered</th></tr></thead>
+    <tbody>
+    <?php $i = $prizeCount - count($prizeRows) + 1; foreach (array_reverse($prizeRows) as $p): ?>
+    <tr><td><?= $i++ ?></td><td><b><?= h($p['alias']) ?></b></td><td><?= h($p['contact']) ?></td><td><?= h($p['created_at']) ?></td></tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+    <?php endif; ?>
+  <?php endif; ?>
 </div>
 
-<footer>Prize contacts live in a separate database · TEST_MODE managed via Azure settings</footer>
+<footer>Research data lives in PostgreSQL on the lab PC — full-table exports via psql/pg_dump (see RUNBOOK) · prize contacts isolated in a separate database</footer>
 </div>
 
 <script>

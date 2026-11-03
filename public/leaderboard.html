@@ -3,39 +3,130 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Top Detectives</title>
+  <title>Top Detectives — AI Detective</title>
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="css/game.css">
+  <link rel="preload" href="assets/fonts/DetectiveManero.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/Kanit-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <style>
+    @font-face { font-family:"Detective Manero"; src:url("assets/fonts/DetectiveManero.ttf") format("truetype"); font-display:swap; }
+    @font-face { font-family:"Kanit"; src:url("assets/fonts/Kanit-Bold.ttf") format("truetype"); font-weight:600 800; font-display:swap; }
+    @font-face { font-family:"Determination"; src:url("assets/fonts/Determination.ttf") format("truetype"); font-display:swap; }
+    :root {
+      --bg:#0B1220; --surface:#111C2E; --surface2:#17263A; --line:#2B3C52;
+      --ink:#F4F7FB; --muted:#AAB7C8; --accent:#4DA3FF; --gold:#E5B95C;
+      --danger:#E8534A; --good:#45C486;
+      --display:"Detective Manero","Kanit","Segoe UI","Noto Sans Thai",sans-serif;
+      --kanit:"Kanit","Segoe UI","Noto Sans Thai",sans-serif;
+      --num:"Determination","Cascadia Code",Consolas,monospace;
+      --term:"Cascadia Code","Fira Code",Consolas,monospace;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html { height: 100%; }
+    body {
+      min-height: 100dvh; background: var(--bg); color: var(--ink);
+      font-family: "Inter","Roboto","Segoe UI",system-ui,"Noto Sans Thai",sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 28px 16px 60px; overflow-x: hidden;
+    }
+    body::before {
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.06) 2px 4px); opacity:.5;
+    }
+    .wrap { width: 100%; max-width: 720px; position: relative; z-index: 1; }
+    header { text-align: center; margin-bottom: 8px; }
+    .diu { font-family: var(--term); font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
+    h1 { font-family: var(--display); font-size: clamp(2rem, 8vw, 3rem); line-height: 1.05; margin: 4px 0 2px;
+         text-shadow: 0 0 30px rgba(77,163,255,.25); }
+    .updated { color: var(--muted); font-size: .85rem; }
+    .live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good); margin-right:6px; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* podium */
+    .podium { display: flex; gap: 10px; justify-content: center; align-items: flex-end; margin: 22px 0 10px; }
+    .pod { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+           padding: 14px 10px 12px; text-align: center; flex: 1 1 0; min-width: 0; position: relative; }
+    .pod .medal { font-size: 1.9rem; line-height: 1; }
+    .pod .name { font-family: var(--kanit); font-weight: 700; font-size: 1.05rem; margin: 6px 0 2px; word-break: break-word; }
+    .pod .dp { font-family: var(--num); color: var(--gold); font-size: 1.5rem; }
+    .pod .pct { color: var(--muted); font-size: .78rem; }
+    .pod.first { border-color: var(--gold); box-shadow: 0 0 26px rgba(229,185,92,.25); padding: 20px 10px 16px; order: 2; }
+    .pod.first .dp { font-size: 2rem; }
+    .pod.second { order: 1; }
+    .pod.third { order: 3; }
+
+    /* ranks 4-10 */
+    .board { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin-top: 14px; }
+    .row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+    .row:last-child { border-bottom: none; }
+    .row .rank { font-family: var(--num); color: var(--muted); width: 2.2em; font-size: 1.05rem; }
+    .row .alias { flex: 1; font-weight: 700; word-break: break-word; }
+    .row .dp { font-family: var(--num); color: var(--gold); font-size: 1.1rem; }
+    .row .dp small { color: var(--muted); font-size: .68em; }
+    .empty { color: var(--muted); text-align: center; padding: 30px 10px; }
+
+    .foot { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+    .btn { background: var(--surface2); color: var(--accent); border: 2px solid #2F5E93;
+           border-radius: 10px; padding: 10px 22px; font-weight: 700; font-size: .95rem; cursor: pointer; text-decoration: none; }
+    .btn:hover { border-color: var(--accent); }
+    .me { background: rgba(77,163,255,.08); border-radius: 8px; }
+    @media (max-width: 480px) { .pod .name { font-size: .88rem; } .pod .dp { font-size: 1.2rem; } }
+  </style>
 </head>
 <body>
-  <div class="jspsych-display-element">
-    <div class="jspsych-content">
-      <div class="card">
-        <div class="case-tag" id="tag"></div>
-        <h2 id="title"></h2>
-        <p class="hint"><span class="live-dot"></span><span id="updated">…</span></p>
-        <div class="leaderboard"><table id="board"></table></div>
-        <button class="jspsych-btn jspsych-btn--secondary" id="refresh">↻</button>
-        <p><a class="plain" href="live.html" target="_blank">📺 LIVE board</a> ·
-           <a class="plain" href="#" onclick="history.back(); return false" id="back"></a></p>
-      </div>
+  <div class="wrap">
+    <header>
+      <div class="diu" id="tag">DIGITAL INVESTIGATION UNIT</div>
+      <h1 id="title">TOP DETECTIVES</h1>
+      <div class="updated"><span class="live-dot"></span><span id="updated">…</span></div>
+    </header>
+
+    <div class="podium" id="podium"></div>
+    <div class="board" id="board"></div>
+
+    <div class="foot">
+      <button class="btn" id="refresh">↻ <span id="refresh-label"></span></button>
+      <a class="btn" href="#" onclick="history.back(); return false" id="back"></a>
     </div>
   </div>
-  <script src="strings.js"></script>
+
+  <script src="strings.js?v=15"></script>
   <script>
     window.GAME_LANG = new URLSearchParams(location.search).get("lang") === "th" ? "th" : "en";
-    document.getElementById("tag").textContent = T("title");
+    const L = (en, th) => GAME_LANG === "th" ? th : en;
+    document.getElementById("tag").textContent = T("welcome_sub");
     document.getElementById("title").textContent = T("leaderboard_h");
     document.getElementById("back").textContent = T("board_back");
+    document.getElementById("refresh-label").textContent = L("Refresh", "รีเฟรช");
+    const MEDALS = ["🥇", "🥈", "🥉"];
+    const myAlias = (() => { try { return JSON.parse(localStorage.getItem("aidtect_ctx") || "null")?.alias || ""; } catch { return ""; } })();
+
     async function load() {
       try {
         const r = await (await fetch("api/leaderboard.php", { cache: "no-store" })).json();
-        const tb = document.getElementById("board");
-        tb.innerHTML = r.board.length
-          ? "<tr><th>#</th><th>" + (GAME_LANG === "th" ? "รหัสนักสืบ" : "Detective") +
-            "</th><th>%</th></tr>" +
-            r.board.map((x, i) => `<tr><td>${i + 1}</td><td>${x.alias}</td><td>${x.percent}%</td></tr>`).join("")
-          : "<tr><td>" + (GAME_LANG === "th" ? "ยังไม่มีใครขึ้นบอร์ด" : "No detectives yet") + "</td></tr>";
+        const pod = document.getElementById("podium");
+        const board = document.getElementById("board");
+        if (r.ok && r.board.length) {
+          const top3 = r.board.slice(0, 3);
+          pod.innerHTML = top3.map((x, i) =>
+            `<div class="pod ${["first","second","third"][i]} ${x.alias === myAlias ? "me" : ""}">
+               <div class="medal">${MEDALS[i]}</div>
+               <div class="name">${x.alias}</div>
+               <div class="dp">${(x.dp ?? 0).toLocaleString()}</div>
+               <div class="pct">${x.percent}% ${L("spotted", "จับได้")}</div>
+             </div>`).join("");
+          const rest = r.board.slice(3, 10);
+          board.innerHTML = rest.length
+            ? rest.map((x, i) =>
+                `<div class="row ${x.alias === myAlias ? "me" : ""}">
+                   <span class="rank">#${i + 4}</span>
+                   <span class="alias">${x.alias}</span>
+                   <span class="dp">${(x.dp ?? 0).toLocaleString()} <small>(${x.percent}%)</small></span>
+                 </div>`).join("")
+            : "";
+        } else {
+          pod.innerHTML = "";
+          board.innerHTML = `<div class="empty">${L("No detectives yet — be the first!", "ยังไม่มีนักสืบ — เป็นคนแรกเลย!")}</div>`;
+        }
         document.getElementById("updated").textContent =
           (GAME_LANG === "th" ? "อัปเดตล่าสุด " : "updated ") + new Date().toLocaleTimeString();
       } catch (e) {
@@ -44,7 +135,7 @@
     }
     document.getElementById("refresh").onclick = load;
     load();
-    setInterval(load, 10000);
+    setInterval(load, 15000);
   </script>
 </body>
 </html>

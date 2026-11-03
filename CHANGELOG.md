@@ -4,6 +4,71 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-03 — Session 19c: polish pass (copy, layout stability, simplified report, live/leaderboard, admin analytics fixes)
+
+### Copy (TH) per owner review
+- gender option → เพศทางเลือก · ปีเกิด (auto-convert note removed) · ชื่อรหัส → ชื่อผู้เล่น
+  (alias label + score-card label) · rank label → ระดับนักสืบของคุณ
+- Consent reworded: "ข้อมูลของคุณมีประโยชน์ … ไปใช้ในงานวิจัยได้หรือไม่?" /
+  EN "Your data is valuable. May we use your anonymous answers for research?"
+
+### Trial-screen layout stability (user-reported header jump on every answer)
+- Root cause: trial-mode was toggled OFF during the 500 ms post-trial gap and back ON
+  at the next trial → chrome shifted twice per answer. Now `trial-mode` switches ONCE
+  per screen type via the global `on_trial_start(trial)` hook (`stim: true` flag on
+  stimulus trials); quit button is removed per-trial without layout changes.
+- Bigger trial chrome text (CASE tag / EVIDENCE counter clamp-scaled), more space
+  above the images, larger stimuli on desktop.
+
+### Welcome screen
+- "Are you ready, Detective?" now Kanit bold (Manero was hard to read at sentence size).
+- Story sentences uncapped on ≥768px — one line per sentence instead of narrow wraps.
+
+### Evidence chips & CASE CLOSED art
+- Chips: fingerprint enlarged on neutral dark tiles (was blue-on-gold, hard to read).
+- CASE CLOSED: file.png with rotated red "CLOSED" rubber-stamp (replaced board.png).
+
+### Simplified Final Report (owner decision)
+- Shows only: accuracy % (count-up) · DP · total play time (mm:ss) · ระดับนักสืบของคุณ
+  · compact achievements strip · score card. Per-investigation breakdowns removed.
+- score.php: +duration_ms (finished_at − created_at).
+
+### Leaderboard / live board
+- leaderboard.php: +dp (correct×100+700), ordered by DP.
+- leaderboard.html redesigned: DIU theme, top-3 podium + ranks 4–10, DP with (percent),
+  player highlight, TH/EN, auto-refresh. Players no longer get live.html links
+  (booth-only); report/quit screens link to the leaderboard only.
+- live.html: headline on ONE line (removed hardcoded <br>), top-5 ranks with DP
+  primary + (percent) smaller, hero art de-duplicated (1 folder + viewfinder),
+  QR enlarged (20vh min 110px).
+
+### Admin dashboard — analytics BUGS FIXED + new charts
+- **R1 "AI faces spotted by type" was always 100%** (filter selected only correct
+  answers). Fixed via presented-pair-type resolution (pair_image_id → images.source);
+  now correct ÷ all trials of that pair type (real data check: gan 61.9%, diffusion 93.1%).
+- **R1 mean-RT "real" row removed** — RT now grouped by the AI family in the pair
+  (both faces are shown together; RT belongs to the pair).
+- Confusion matrix: row-normalized % (each truth row sums to 100) + truth-row counts
+  + overall accuracy (was grand-total division → misleading cells).
+- Response bias → "Response tendency" split into hit (said-AI on AI face) vs
+  false-alarm (said-AI on real face) per cohort.
+- RT histograms: median + p90 + n notes; titles say "number of trials".
+- NEW: accuracy + mean RT by generator model (R2); accuracy across trial position
+  (learning/fatigue curves for both investigations).
+- Survey panel: counts alongside percentages.
+- Research-exports section REMOVED (owner decision; data lives in Postgres, direct
+  admin-gated URL still works — RUNBOOK updated). NEW "Prize draw entries" section:
+  count + latest 50 from the isolated prize DB + prize_entries.csv
+  (api/export.php?type=prize, admin-gated).
+
+### Verification
+- php -l clean (admin/score/leaderboard/export); node --check clean; admin renders
+  200 via nginx with all new sections; e2e 9/9 PASS; score duration_ms + leaderboard
+  dp function-tested with probe sessions (cleaned up). Fixed Postgres HAVING-alias
+  limitation via subquery wrap.
+
+---
+
 ## 2026-11-03 — Session 19b: Thai font fix, desktop layout widening, PNG art pass
 
 ### Thai display font fixed (user-reported missing text)

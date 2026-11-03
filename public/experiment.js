@@ -17,11 +17,14 @@
   })();
   const initFn = (opts = {}) => initFnBase({
     display_element: gameRoot,
-    on_trial_start: () => {
+    on_trial_start: (trial) => {
       const c = gameRoot.querySelector("#jspsych-content");
       if (c) c.innerHTML = "";
       scrollTop();
       removeStamp();
+      // full-viewport trial layout ONLY on stimulus trials — switched once per
+      // screen type so the header/progress chrome never shifts between trials
+      trialMode(!!(trial && trial.stim));
     },
   });
 
@@ -492,6 +495,7 @@
   };
   const scrollTop = () => window.scrollTo({ top: 0 });
   const trialMode = (on) => document.body.classList.toggle("trial-mode", on);
+  const removeQuitBtn = () => { document.getElementById("quit-btn")?.remove(); };
   const showQuit = () => {
     trialMode(true); scrollTop();
     if (document.getElementById("quit-btn")) return;
@@ -515,7 +519,6 @@
       gameRoot.innerHTML = `<div class="jspsych-content"><div class="card">
         <h2>🕵️ ${T("title")}</h2>
         <p><a class="plain" href="leaderboard.html?lang=${S.lang}" style="font-size:1.3rem">${T("see_board")}</a></p>
-        <p><a class="plain" href="live.html">${T("leaderboard_h")}</a></p>
         </div></div>`;
     };
 
@@ -845,13 +848,13 @@
       const pSingle = plan.practice.find(x => x.single).single;
       if (!done.practice.has(1)) timeline.push({
         type: jsPsychHtmlButtonResponse,
+        stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
           <div class="q-line">${T("q_which")}</div>`,
         choices: pPair.ai_side === "left" ? [img(pPair.ai.file), img(pPair.real.file)] : [img(pPair.real.file), img(pPair.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
-        on_load: () => { trialMode(true); scrollTop(); },
+        on_load: () => { scrollTop(); },
         on_finish: (d) => {
-          trialMode(false);
           SoundFX.play("shutter");
           const btn = document.querySelector(`[data-choice="${d.response}"]`);
           faceFlash(btn);  // visual flash — no text, no correctness info
@@ -862,12 +865,12 @@
       });
       if (!done.practice.has(2)) timeline.push({
         type: jsPsychHtmlButtonResponse,
+        stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
           <div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${img(pSingle.file)}">`,
         choices: [() => T("yes"), () => T("no")],
-        on_load: () => { trialMode(true); scrollTop(); },
+        on_load: () => { scrollTop(); },
         on_finish: (d) => {
-          trialMode(false);
           SoundFX.play("shutter");
           stampOverlay(d.response === 0 ? "ai" : "real");
           saveTrial({ session_id: S.session, round: "practice", trial_index: 2, image_id: pSingle.id,
@@ -922,13 +925,14 @@
       if (done.r1.has(i + 1)) return;
       timeline.push({
         type: jsPsychHtmlButtonResponse,
+        stim: true,
         stimulus: () => `${trialHeader(T("case1_tag"), i + 1, 12)}
                          <div class="q-line">${T("q_which")}</div>`,
         choices: t.ai_side === "left" ? [img(t.ai.file), img(t.real.file)] : [img(t.real.file), img(t.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: showQuit,
         on_finish: (d) => {
-          hideQuit();
+          removeQuitBtn();
           if (S.quitRequest) return;
           r1Played++;
           SoundFX.play("shutter");
@@ -971,13 +975,14 @@
       if (done.r2.has(i + 1)) return;
       timeline.push({
         type: jsPsychHtmlButtonResponse,
+        stim: true,
         stimulus: () => `${trialHeader(T("case2_tag"), i + 1, 24)}
                          <div class="q-line">${T("q_is_ai")}</div>
                          <img class="stim-single" src="${img(t.file)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: showQuit,
         on_finish: (d) => {
-          hideQuit();
+          removeQuitBtn();
           if (S.quitRequest) return;
           r2Played++;
           SoundFX.play("shutter");
@@ -997,10 +1002,9 @@
         stimulus: () => `<div class="card case-intro">
           <div class="case-tag">${T("welcome_sub")}</div>
           <div class="done-head">
-            <span class="case-folder">${gfx("board.png", "gfx-badge")}</span>
+            <span class="case-folder stamp-wrap">${gfx("file.png", "gfx-badge")}<span class="stamp-close">CLOSED</span></span>
             <div><h2>${T("case_closed_h")}</h2></div>
           </div>
-          <div class="classified-stamp">CASE CLOSED</div>
           <p>${T("case_closed_p")}</p>
           ${evidenceChips(8, T("evidence_collected"))}
         </div>`,
@@ -1114,16 +1118,8 @@
         </div>
         <div class="report-status">${T("report_status")}</div>
 
-        <h3 class="report-sec">${T("report_general")}</h3>
         <div class="big-score" id="score">…</div>
-        <div class="report-grid" id="report-general"></div>
-
         <div class="dp-rank" id="dp-rank"></div>
-
-        <h3 class="report-sec">${T("report_inv1_h")}</h3>
-        <div class="report-grid report-grid--mini" id="report-r1"></div>
-        <h3 class="report-sec">${T("report_inv2_h")}</h3>
-        <div class="report-grid report-grid--mini" id="report-r2"></div>
 
         <h3 class="report-sec">${T("ach_h")}</h3>
         <div class="ach-row" id="ach-row"></div>
@@ -1134,8 +1130,7 @@
           <button class="jspsych-btn jspsych-btn--secondary" id="card-share" style="display:none">${T("card_share")}</button>
         </div>
         <p style="margin-top:18px;font-size:1.15rem">
-          <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a> ·
-          <a class="plain" href="live.html">📺 LIVE</a>
+          <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a>
         </p></div>`,
       choices: [() => T("continue")],
       on_load: async () => {
@@ -1150,35 +1145,26 @@
           const total = sc && sc.total ? sc.total : 0;
           const correct = sc && sc.correct ? sc.correct : 0;
           pct = total ? Math.round((100 * correct) / total) : 0;
-          const rt = (ms) => ((ms || 0) / 1000).toFixed(1) + " " + T("seconds");
           const totalDP = correct * 100 + 700;   // performance points + completion bonuses (200+200+300)
           const rank = getRank(pct);             // rank from accuracy (= performance points) only
-          const r1 = (sc && sc.r1) || { total: 0, correct: 0, avg_rt_ms: 0 };
-          const r2 = (sc && sc.r2) || { total: 0, correct: 0, avg_rt_ms: 0 };
+          const fmtDur = (ms) => {
+            if (!ms || ms <= 0) return "—";
+            const s = Math.round(ms / 1000);
+            return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+          };
 
           countUp(el("score"), pct, 1400);
           setTimeout(() => confettiBurst(), 1400);
-
-          const stat = (label, val) => `<div class="stat-tile"><b>${val}</b><span>${label}</span></div>`;
-          const section = (r) =>
-            stat(T("lbl_trials"), r.total) +
-            stat(T("lbl_correct"), r.correct) +
-            stat(T("lbl_incorrect"), r.total - r.correct) +
-            stat(T("lbl_accuracy"), (r.total ? Math.round(100 * r.correct / r.total) : 0) + "%") +
-            stat(T("lbl_avg_rt"), rt(r.avg_rt_ms));
-          el("report-general").innerHTML =
-            stat(T("lbl_evidence_total"), total) +
-            stat(T("lbl_correct"), correct) +
-            stat(T("lbl_incorrect"), total - correct) +
-            stat(T("lbl_avg_rt"), rt(sc.avg_rt_ms));
-          el("report-r1").innerHTML = section(r1);
-          el("report-r2").innerHTML = section(r2);
 
           el("dp-rank").innerHTML = `
             <div class="dp-block">
               <span class="dp-value">${totalDP.toLocaleString()}</span>
               <span class="dp-label">${T("lbl_dp")}</span>
               <span class="dp-note">${T("dp_bonus_note")}</span>
+            </div>
+            <div class="dp-block time-block">
+              <span class="dp-value">${fmtDur(sc.duration_ms)}</span>
+              <span class="dp-label">${T("lbl_total_time")}</span>
             </div>
             <div class="rank-block">
               ${gfx("detectivebadge.png", "gfx-file")}
@@ -1192,13 +1178,13 @@
               <div class="ach-name">${T(key)}</div>
             </div>`;
           el("ach-row").innerHTML =
-            ach("🗂️", "ach_first", r1.total >= 12) +
-            ach("📁", "ach_second", r2.total >= 24) +
+            ach("🗂️", "ach_first", !!(sc.r1 && sc.r1.total >= 12)) +
+            ach("📁", "ach_second", !!(sc.r2 && sc.r2.total >= 24)) +
             ach("✅", "ach_closed", total >= 36) +
             ach("👁️", "ach_sharp", pct >= 85) +
             ach("🏆", "ach_perfect", total > 0 && correct === total);
         } catch (e) {
-          el("report-general").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
+          el("dp-rank").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
         }
         const canvas = el("score-card-canvas");
         if (canvas) {

@@ -26,10 +26,16 @@ try {
         $round[$rk] = ['total' => (int) $x['total'], 'correct' => (int) $x['correct'],
                        'avg_rt_ms' => (int) round((float) $x['avg_rt'])];
     }
+    // total play time (session wall-clock), for the simplified report screen
+    $d = $db->prepare("SELECT EXTRACT(EPOCH FROM (finished_at - created_at)) AS secs
+                       FROM sessions WHERE session_id = ?");
+    $d->execute([$sid]);
+    $secs = $d->fetchColumn();
     json_out(['ok' => true,
               'total'  => (int) $r['total'],
               'correct' => (int) $r['correct'],
               'avg_rt_ms' => (int) round((float) $r['avg_rt']),
+              'duration_ms' => ($secs === null || $secs === false) ? null : (int) round(((float) $secs) * 1000),
               'r1' => $round['1'], 'r2' => $round['2']]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);

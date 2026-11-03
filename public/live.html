@@ -70,19 +70,20 @@
     .pm-btn.real { border: .25vmin solid #45C486; color: #45C486; }
 
     .hero-side { flex: 0 1 46vmax; text-align: left; }
-    .hero-folders { display: flex; gap: 1.2vmin; align-items: center; margin-bottom: 1vmin; }
+    .hero-folders { display: flex; gap: 1.4vmin; align-items: center; margin-bottom: 1vmin; }
     .challenge-en {
-      font-family: var(--display); font-size: 5.6vmin; line-height: 1.04; color: var(--paper);
+      font-family: var(--display); font-size: clamp(2.6vmin, 4.6vw, 5.2vmin); line-height: 1.06;
+      color: var(--paper); white-space: nowrap;
       text-shadow: 0 0 4vmin rgba(77,163,255,.25);
     }
     .challenge-en em { font-style: normal; color: var(--accent); }
     .challenge-th {
-      font-family: var(--display); font-size: 3.2vmin; color: var(--gold); margin-top: .8vmin;
+      font-family: var(--display); font-size: 3vmin; color: var(--gold); margin-top: .8vmin;
     }
-    .hero-sub { font-size: 1.9vmin; color: var(--muted); margin-top: 1vmin; }
-    .hero-qr { display: flex; align-items: center; gap: 1.8vmin; margin-top: 1.8vmin; }
-    .hero-qr img { height: 13vh; border-radius: 1.6vmin; background: #fff; padding: .8vmin; }
-    .hero-qr b { display: block; font-size: 2.2vmin; color: var(--paper); }
+    .hero-sub { font-size: 1.8vmin; color: var(--muted); margin-top: 1vmin; }
+    .hero-qr { display: flex; align-items: center; gap: 2vmin; margin-top: 1.8vmin; }
+    .hero-qr img { height: 20vh; min-height: 110px; border-radius: 1.8vmin; background: #fff; padding: 1vmin; }
+    .hero-qr b { display: block; font-size: 2.3vmin; color: var(--paper); }
     .hero-qr span { font-size: 1.7vmin; color: var(--muted); }
 
     .stats { display: flex; justify-content: center; gap: 4vw; margin: 1vh 0 .4vh; flex-wrap: wrap; }
@@ -110,7 +111,8 @@
     @keyframes slidein { from { opacity: 0; transform: translateY(1.5vmin);} to { opacity: 1; } }
     .rank { font-size: 2.8vmin; width: 5.5vmin; text-align: center; font-family: var(--num); }
     .row .alias { flex: 1; text-align: left; font-size: 2.5vmin; font-weight: 700; word-break: break-word; }
-    .row .pct { font-size: 3vmin; font-weight: 800; color: var(--gold); font-family: var(--num); font-variant-numeric: tabular-nums; }
+    .row .pct { font-size: 2.8vmin; font-weight: 800; color: var(--gold); font-family: var(--num); font-variant-numeric: tabular-nums; }
+    .row .pct small { font-size: .62em; color: var(--muted); font-weight: 600; }
     .empty { grid-column: 1 / -1; font-size: 2.8vmin; color: var(--muted); padding: 4vmin; }
     .foot { font-size: 1.6vmin; color: #5D6C80; padding: .3vh 0 .8vh; }
 
@@ -191,11 +193,9 @@
     <div class="hero-side">
       <div class="hero-folders" aria-hidden="true">
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="rgba(77,163,255,.15)" stroke="#4DA3FF" stroke-width="1.6"/><path d="M7 12h10M7 15h7" stroke="#E5B95C" stroke-width="1.5" stroke-linecap="round"/></svg>
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" opacity=".7"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="rgba(77,163,255,.15)" stroke="#4DA3FF" stroke-width="1.6"/><path d="M7 12h10M7 15h7" stroke="#E5B95C" stroke-width="1.5" stroke-linecap="round"/></svg>
-        <img src="assets/gfx/shoe-prints.png" alt="" style="height:3.4vmin;opacity:.75">
-        <img src="assets/gfx/face-viewfinder.png" alt="" style="height:4.6vmin">
+        <img src="assets/gfx/face-viewfinder.png" alt="" style="height:4.8vmin">
       </div>
-      <div class="challenge-en">CAN YOU SPOT<br>THE <em>FAKE</em>?</div>
+      <div class="challenge-en">CAN YOU SPOT THE <em>FAKE</em>?</div>
       <div class="challenge-th">คุณแยกใบหน้า AI ออกจากคนจริงได้ไหม?</div>
       <div class="hero-sub">AI Detective — จำใบหน้าคน แยกใบหน้า AI · 2 การสืบสวน · 5 นาที</div>
       <div class="hero-qr">
@@ -281,11 +281,11 @@
         prevChamp = c.alias;
         champ.innerHTML = `<div class="medal">🥇</div>
           <div class="name">${c.alias}</div>
-          <div class="score">${c.percent}<small>% spotted</small></div>`;
-        grid.innerHTML = d.board.slice(1, 11).map((x, i) =>
+          <div class="score">${(c.dp ?? 0).toLocaleString()}<small> DP · ${c.percent}% spotted</small></div>`;
+        grid.innerHTML = d.board.slice(1, 5).map((x, i) =>
           `<div class="row"><div class="rank">${MEDALS[i + 1] ?? i + 2}</div>` +
           `<div class="alias">${x.alias}</div>` +
-          `<div class="pct">${x.percent}%</div></div>`).join("");
+          `<div class="pct">${(x.dp ?? 0).toLocaleString()} <small>(${x.percent}%)</small></div></div>`).join("");
       } else {
         champ.innerHTML = `<div class="medal">🕵️</div>
           <div class="name">Waiting for the first detective…</div>

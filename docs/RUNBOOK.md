@@ -51,7 +51,8 @@ first-time plays. Aliases stay unique per play.
 # full e2e test (9 checks, creates+deletes its own data)
 cd /home/lab/face-detection/ai-detective-openhouse && python3 scripts/e2e_session7.py
 
-# research CSVs: admin dashboard -> Research exports buttons (or api/export.php?type=sessions|trials|dprime)
+# research CSVs: direct URL (admin-gated) api/export.php?type=sessions|trials|dprime — the dashboard
+# button section was replaced by "Prize draw entries"; prize CSV = api/export.php?type=prize
 
 # backups: automatic nightly 02:30 (both DBs, keep 14 days) -> /home/lab/face-detection/backups/
 # manual backup:
