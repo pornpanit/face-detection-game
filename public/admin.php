@@ -46,11 +46,12 @@ $one = fn(string $sql) => $db->query($sql)->fetchAll();
 
 /* ═══ OVERVIEW ═══ */
 $tot = $db->query("SELECT COUNT(*) n,
-    SUM(consent=1 AND is_test=0) consented, SUM(consent=0 AND is_test=0) declined,
-    SUM(consent IS NULL AND is_test=0) unanswered,
-    SUM(completed=1 AND is_test=0) completed,
-    SUM(consent=1 AND completed=0 AND is_test=0) consented_quitters,
-    SUM(is_test=1) test_hidden FROM sessions")->fetch();
+    SUM(CASE WHEN consent=1 AND is_test=0 THEN 1 ELSE 0 END) consented,
+    SUM(CASE WHEN consent=0 AND is_test=0 THEN 1 ELSE 0 END) declined,
+    SUM(CASE WHEN consent IS NULL AND is_test=0 THEN 1 ELSE 0 END) unanswered,
+    SUM(CASE WHEN completed=1 AND is_test=0 THEN 1 ELSE 0 END) completed,
+    SUM(CASE WHEN consent=1 AND completed=0 AND is_test=0 THEN 1 ELSE 0 END) consented_quitters,
+    SUM(CASE WHEN is_test=1 THEN 1 ELSE 0 END) test_hidden FROM sessions")->fetch();
 $trialsAll = $one("SELECT COUNT(*) n, ROUND(AVG(rt_ms)) avg_rt, ROUND(100*AVG(correct),1) pct_correct
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.is_test=0 AND t.round IN ('1','2')");
@@ -60,8 +61,8 @@ $byCohort = $one("SELECT cohort, COUNT(*) n FROM sessions WHERE is_test=0 GROUP 
 $byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'Non-binary/other' END g,
     COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY g ORDER BY n DESC");
 $byLang = $one("SELECT lang, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY lang ORDER BY lang");
-$byHour = $one("SELECT HOUR(created_at) h, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY h ORDER BY h");
-$durations = $one("SELECT TIMESTAMPDIFF(SECOND, s.created_at, s.finished_at) secs
+$byHour = $one("SELECT EXTRACT(HOUR FROM created_at)::int h, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY h ORDER BY h");
+$durations = $one("SELECT EXTRACT(EPOCH FROM (s.finished_at - s.created_at))::int secs
     FROM sessions s WHERE s.finished_at IS NOT NULL AND s.completed=1 AND s.is_test=0");
 $quits = $one("SELECT s.session_id,
     COALESCE(MAX(CASE t.round WHEN 'practice' THEN 0 WHEN '1' THEN 1 WHEN '2' THEN 2 END), -1) furthest
@@ -83,9 +84,9 @@ $r1Spotted = $one("SELECT t.image_type, COUNT(*) n, ROUND(100*AVG(t.correct),1) 
     WHERE s.consent=1 AND s.is_test=0 AND t.round='1' AND t.image_type IN ('gan','diffusion')
     GROUP BY t.image_type ORDER BY t.image_type");
 $r1RtHist = $one("SELECT
-    SUM(t.rt_ms<1000) b1, SUM(t.rt_ms>=1000 AND t.rt_ms<2000) b2,
-    SUM(t.rt_ms>=2000 AND t.rt_ms<3000) b3, SUM(t.rt_ms>=3000 AND t.rt_ms<5000) b4,
-    SUM(t.rt_ms>=5000 AND t.rt_ms<8000) b5, SUM(t.rt_ms>=8000) b6
+    SUM(CASE WHEN t.rt_ms<1000 THEN 1 ELSE 0 END) b1, SUM(CASE WHEN t.rt_ms>=1000 AND t.rt_ms<2000 THEN 1 ELSE 0 END) b2,
+    SUM(CASE WHEN t.rt_ms>=2000 AND t.rt_ms<3000 THEN 1 ELSE 0 END) b3, SUM(CASE WHEN t.rt_ms>=3000 AND t.rt_ms<5000 THEN 1 ELSE 0 END) b4,
+    SUM(CASE WHEN t.rt_ms>=5000 AND t.rt_ms<8000 THEN 1 ELSE 0 END) b5, SUM(CASE WHEN t.rt_ms>=8000 THEN 1 ELSE 0 END) b6
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='1'");
 $r1RtByType = $one("SELECT t.image_type, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
@@ -100,9 +101,9 @@ $r2HitCR = $one("SELECT t.image_type, COUNT(*) n, ROUND(100*AVG(t.correct),1) pc
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2' GROUP BY t.image_type ORDER BY t.image_type");
 $r2RtHist = $one("SELECT
-    SUM(t.rt_ms<1000) b1, SUM(t.rt_ms>=1000 AND t.rt_ms<2000) b2,
-    SUM(t.rt_ms>=2000 AND t.rt_ms<3000) b3, SUM(t.rt_ms>=3000 AND t.rt_ms<5000) b4,
-    SUM(t.rt_ms>=5000 AND t.rt_ms<8000) b5, SUM(t.rt_ms>=8000) b6
+    SUM(CASE WHEN t.rt_ms<1000 THEN 1 ELSE 0 END) b1, SUM(CASE WHEN t.rt_ms>=1000 AND t.rt_ms<2000 THEN 1 ELSE 0 END) b2,
+    SUM(CASE WHEN t.rt_ms>=2000 AND t.rt_ms<3000 THEN 1 ELSE 0 END) b3, SUM(CASE WHEN t.rt_ms>=3000 AND t.rt_ms<5000 THEN 1 ELSE 0 END) b4,
+    SUM(CASE WHEN t.rt_ms>=5000 AND t.rt_ms<8000 THEN 1 ELSE 0 END) b5, SUM(CASE WHEN t.rt_ms>=8000 THEN 1 ELSE 0 END) b6
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2'");
 $r2RtByType = $one("SELECT t.image_type, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
@@ -173,7 +174,7 @@ for ($q = 1; $q <= 8; $q++) {
 /* ═══ RECENT SESSIONS ═══ */
 $recent = $one("SELECT s.session_id, s.lang, s.cohort, s.alias, s.consent, s.completed, s.is_test,
     s.created_at, s.finished_at,
-    ROUND(COALESCE(TIMESTAMPDIFF(SECOND, s.created_at, s.finished_at), 0) / 60, 1) as play_min,
+    ROUND(COALESCE(EXTRACT(EPOCH FROM (s.finished_at - s.created_at)), 0) / 60, 1) as play_min,
     COUNT(t.id) trials, COALESCE(SUM(t.correct),0) correct,
     ROUND(100*COALESCE(SUM(t.correct),0)/NULLIF(COUNT(t.id),0),1) acc_total,
     ROUND(100*SUM(CASE WHEN t.round='1' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='1' THEN 1 END),0),1) acc_r1,

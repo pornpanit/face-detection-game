@@ -9,8 +9,8 @@ function cfg(): array {
         if (is_file($f)) { $c = require $f; return $c; }
     }
     // pure-environment configuration (cloud deployment; config/ not shipped)
-    $mk = fn(string $p) => ['dsn' => sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
-            getenv("{$p}_HOST"), getenv("{$p}_PORT") ?: '3306', getenv("{$p}_NAME")),
+    $mk = fn(string $p) => ['dsn' => sprintf('pgsql:host=%s;port=%s;dbname=%s',
+            getenv("{$p}_HOST"), getenv("{$p}_PORT") ?: '5432', getenv("{$p}_NAME")),
         'user' => getenv("{$p}_USER"), 'pass' => getenv("{$p}_PASS")];
     $c = [
         'research' => $mk('RESEARCH_DB'),
@@ -28,7 +28,7 @@ function db_research(): PDO {
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
-    $pdo->exec("SET time_zone = '+07:00'");
+    $pdo->exec("SET TIME ZONE 'Asia/Bangkok'");
     return $pdo;
 }
 
@@ -38,7 +38,7 @@ function db_prize(): PDO {
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
-    $pdo->exec("SET time_zone = '+07:00'");
+    $pdo->exec("SET TIME ZONE 'Asia/Bangkok'");
     return $pdo;
 }
 
@@ -69,8 +69,9 @@ function ensure_images_ingested(PDO $db): void {
     if ($n > 0) return;
     $path = cfg()['manifest'];
     if (!is_file($path)) json_out(['ok' => false, 'error' => 'manifest_missing'], 500);
-    $st = $db->prepare("INSERT IGNORE INTO images (image_id,file,source,psi,gender,gender_conf,role,phash)
-                        VALUES (?,?,?,?,?,?,?,?)");
+    $st = $db->prepare("INSERT INTO images (image_id,file,source,psi,gender,gender_conf,role,phash)
+                        VALUES (?,?,?,?,?,?,?,?)
+                        ON CONFLICT (image_id) DO NOTHING");
     $h = fopen($path, 'r');
     fgetcsv($h); // header
     while (($r = fgetcsv($h)) !== false) {
@@ -91,11 +92,11 @@ function claim_cell(PDO $db, string $source, string $gender, int $count): array 
     $pick = $db->prepare(
         "SELECT image_id, file, psi FROM images
          WHERE source = ? AND gender = ? AND role = 'pool'
-           AND (last_used_at IS NULL OR last_used_at < NOW() - INTERVAL $win MINUTE)
-         ORDER BY (last_used_at IS NULL) DESC, RAND() LIMIT 8");
+           AND (last_used_at IS NULL OR last_used_at < NOW() - make_interval(mins => $win))
+         ORDER BY (last_used_at IS NULL) DESC, random() LIMIT 8");
     $own = $db->prepare(
         "UPDATE images SET last_used_at = NOW()
-         WHERE image_id = ? AND (last_used_at IS NULL OR last_used_at < NOW() - INTERVAL $win MINUTE)");
+         WHERE image_id = ? AND (last_used_at IS NULL OR last_used_at < NOW() - make_interval(mins => $win))");
     $out = [];
     $stages = $source === 'gan' ? ['0.5', '1'] : [''];
     while (count($out) < $count) {

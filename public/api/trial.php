@@ -72,9 +72,9 @@ try {
         "INSERT INTO trials (session_id, round, trial_index, image_id, pair_image_id, image_type,
                              response, correct, rt_ms, created_at)
          VALUES (?,?,?,?,?,?,?,?,?,NOW())
-         ON DUPLICATE KEY UPDATE
-           image_id=VALUES(image_id), pair_image_id=VALUES(pair_image_id), image_type=VALUES(image_type),
-           response=VALUES(response), correct=VALUES(correct), rt_ms=VALUES(rt_ms)");
+         ON CONFLICT (session_id, round, trial_index) DO UPDATE SET
+           image_id=EXCLUDED.image_id, pair_image_id=EXCLUDED.pair_image_id, image_type=EXCLUDED.image_type,
+           response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
     $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $response, $correct, $rt]);
     json_out(['ok' => true, 'correct' => null]);   // correctness NEVER revealed to client
 } catch (PDOException $e) {

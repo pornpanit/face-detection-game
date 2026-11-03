@@ -79,12 +79,19 @@ lb = get("/api/leaderboard.php")
 assert lb["ok"] and "meta" in lb and lb["meta"]["total"] >= 1
 print("9. leaderboard meta OK:", lb["meta"])
 
-# cleanup test rows (research db)
-import subprocess, sys
-c = json.load(open("data/pipeline/deploy_credentials.json"))
-q = subprocess.run(["tools/mariadb/bin/mysql.exe", "-P", "3307", "-u", "research_app",
-                    "-presearch_dev_pw", "ai_detect_research", "-e",
-                    f"DELETE FROM trials WHERE session_id='{sid}'; DELETE FROM sessions WHERE session_id='{sid}';"],
-                   capture_output=True, text=True)
-assert q.returncode == 0, q.stderr
+# cleanup test rows (research + prize dbs) — PostgreSQL on this PC
+# (original Windows portable-mariadb cleanup replaced; see docs/NEW_PC_SETUP.md)
+import os, subprocess, sys
+sec = json.load(open("/home/lab/face-detection/secrets/db_credentials.json"))
+for key, sqls in [
+    ("research_db", [f"DELETE FROM trials WHERE session_id='{sid}'",
+                     f"DELETE FROM sessions WHERE session_id='{sid}'"]),
+    ("prize_db",    ["DELETE FROM prize_contacts WHERE alias='E2ESleuth'"]),
+]:
+    s = sec[key]
+    env = dict(os.environ, PGPASSWORD=s["password"])
+    for sql in sqls:
+        q = subprocess.run(["psql", "-h", s["host"], "-p", str(s["port"]), "-U", s["user"], "-d", s["db"], "-c", sql],
+                           capture_output=True, text=True, env=env)
+        assert q.returncode == 0, q.stderr
 print("cleanup OK — ALL E2E PASSED")

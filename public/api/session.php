@@ -39,7 +39,7 @@ try {
         $st->execute([$sid, $lang, $birth_year, cohort_of($birth_year), $gender, $device, $screen,
                       json_encode($plan, JSON_UNESCAPED_UNICODE), $alias, $repeat]);
     } catch (PDOException $e) {
-        if ($e->getCode() === '23000') json_out(['ok' => false, 'error' => 'alias_taken'], 409);
+        if (str_starts_with((string) $e->getCode(), '23')) json_out(['ok' => false, 'error' => 'alias_taken'], 409);
         throw $e;
     }
     json_out(['ok' => true, 'session_id' => $sid, 'plan' => $plan]);

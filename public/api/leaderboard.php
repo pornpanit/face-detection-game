@@ -18,8 +18,8 @@ try {
          LIMIT 20")->fetchAll();
     $meta = $db->query(
         "SELECT COUNT(*) AS total,
-                SUM(created_at >= CURDATE()) AS today,
-                SUM(completed = 1) AS completed
+                SUM(CASE WHEN created_at >= CURRENT_DATE THEN 1 ELSE 0 END) AS today,
+                SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed
          FROM sessions WHERE is_test = 0")->fetch();
     $top = $db->query(
         "SELECT MAX(pct) FROM (

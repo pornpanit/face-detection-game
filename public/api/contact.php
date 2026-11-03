@@ -17,7 +17,7 @@ try {
     $db = db_prize();          // prize credentials CANNOT reach ai_detect_research
     $st = $db->prepare("INSERT INTO prize_contacts (alias, contact, created_at)
                         VALUES (?,?,NOW())
-                        ON DUPLICATE KEY UPDATE contact = VALUES(contact)");
+                        ON CONFLICT (alias) DO UPDATE SET contact = EXCLUDED.contact");
     $st->execute([$alias, $contact]);
     json_out(['ok' => true]);
 } catch (PDOException $e) {
