@@ -24,7 +24,7 @@ try {
             ) x WHERE correct = 1
             GROUP BY session_id, round, isl
          ), bonuses AS (
-            SELECT session_id, SUM(50 * (len / 3)) AS bonus FROM islands GROUP BY session_id
+            SELECT session_id, SUM(50 * (len / 3)) AS bonus, MAX(len) AS best FROM islands GROUP BY session_id
          )
          SELECT e.alias AS alias,
                 ROUND(100.0 * SUM(t.correct) / COUNT(t.id)) AS percent,
@@ -32,9 +32,9 @@ try {
          FROM eligible e
          JOIN trials t ON t.session_id = e.session_id AND t.round IN ('1','2')
          LEFT JOIN bonuses b ON b.session_id = e.session_id
-         GROUP BY e.session_id, e.alias, b.bonus
+         GROUP BY e.session_id, e.alias, b.bonus, b.best
          HAVING COUNT(t.id) >= 30
-         ORDER BY dp DESC, percent DESC, MAX(t.created_at) ASC
+         ORDER BY dp DESC, COALESCE(b.best, 0) DESC, percent DESC, MAX(t.created_at) ASC
          LIMIT 20")->fetchAll();
     $meta = $db->query(
         "SELECT COUNT(*) AS total,

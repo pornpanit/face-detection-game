@@ -35,27 +35,32 @@
               birth_year: 0, gender: "", alias: "", jp: null, bgLoad: null, bgDone: false, prizeJoin: false,
               dpDisplay: 0, retryTrial: false };
 
-  /* DP-at-milestones kill switch: set false to hide all mid-game score reveals
-     (research-strict mode). The final report always shows the full breakdown. */
-  const SHOW_DP_MILESTONES = true;
+  /* DP-at-milestones kill switch: mid-game score reveals are OFF (research-strict).
+     The final report always shows the full breakdown. */
+  const SHOW_DP_MILESTONES = false;
+
+  const setLang = (l) => { S.lang = l; window.GAME_LANG = l; document.body.classList.toggle("lang-th", l === "th"); };
 
   const saveLast = () => { try { localStorage.setItem(lastKey, JSON.stringify({ sid: S.session, alias: S.alias, lang: S.lang })); } catch {} };
   const loadLast = () => { try { return JSON.parse(localStorage.getItem(lastKey) || "null"); } catch { return null; } };
 
-  /* ── progress milestones (correctness-free): 25/50/75% fire a short toast
-     AFTER the response (never inside the RT window); 100% lives on completion
-     screens. Computed dynamically from the actual trial count. ── */
-  const ACH_STEPS = [[0.25, "ach25"], [0.5, "ach50"], [0.75, "ach75"]];
-  const milestoneKey = (n, total) => {
-    for (const [frac, key] of ACH_STEPS) if (n === Math.max(1, Math.round(total * frac))) return key;
+  /* ── progress milestone (correctness-free): ONE toast at 50% of each investigation,
+     fired AFTER the response (never inside the RT window); 100% lives on the
+     completion screens. Computed dynamically from the actual trial count. ── */
+  const ACH_STEPS = [[0.5, "ach50"]];
+  const milestoneAt = (n, total) => {
+    for (const [frac, key] of ACH_STEPS) {
+      const at = Math.max(1, Math.round(total * frac));
+      if (n === at) return { key, pct: Math.round(frac * 100) };
+    }
     return null;
   };
-  function milestoneToast(key) {
+  function milestoneToast(ms) {
     removeStamp();
     const el = document.createElement("div");
     el.id = "milestone-toast";
     el.innerHTML = `<div class="ms-badge">${gfx("detectivebadge.png", "gfx-head")}</div>
-      <div class="ms-text"><b>${T(key)}</b><span>${T(key + "_m")}</span></div>`;
+      <div class="ms-text"><b>${T(ms.key)}</b><span>${ms.pct}%</span></div>`;
     document.body.appendChild(el);
     SoundFX.play("stamp");
     setTimeout(() => el.remove(), 1600);
@@ -277,135 +282,42 @@
     return { key: "rank_1", num: 1 };
   }
 
-  function renderScoreCard(canvas, alias, pct) {
-    const W = 1080, H = 1080;
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d");
-    const rank = getRank(pct);
-    const rankText = T(rank.key);
-    const dateStr = new Date().toLocaleDateString(S.lang === "th" ? "th-TH" : "en-US",
-      { year: "numeric", month: "short", day: "numeric" });
-
-    // background: dark navy gradient
-    const bgGrad = ctx.createRadialGradient(W / 2, -H * 0.1, 100, W / 2, H, H);
-    bgGrad.addColorStop(0, "#17263A"); bgGrad.addColorStop(0.5, "#111C2E"); bgGrad.addColorStop(1, "#0B1220");
-    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
-
-    // subtle border
-    ctx.strokeStyle = "rgba(77,163,255,0.35)"; ctx.lineWidth = 3;
-    ctx.strokeRect(30, 30, W - 60, H - 60);
-    // corner accents
-    ctx.strokeStyle = "rgba(77,163,255,0.6)"; ctx.lineWidth = 5;
-    const cs = 50;
-    [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]].forEach(([x, y, dx, dy]) => {
-      ctx.beginPath(); ctx.moveTo(x + dx * cs, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * cs); ctx.stroke();
-    });
-
-    // scanlines
-    ctx.fillStyle = "rgba(0,0,0,0.04)";
-    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
-
-    // header
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#4DA3FF";
-    ctx.font = "700 34px 'Cascadia Code', Consolas, monospace";
-    ctx.fillText("🔒 " + T("card_header"), W / 2, 120);
-
-    // detective emoji
-    ctx.font = "100px serif";
-    ctx.fillText("🕵️", W / 2, 260);
-
-    // title
-    ctx.fillStyle = "#F4F7FB";
-    ctx.font = "700 52px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(T("title"), W / 2, 340);
-
-    // divider
-    ctx.strokeStyle = "rgba(77,163,255,0.45)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(W / 2 - 200, 370); ctx.lineTo(W / 2 + 200, 370); ctx.stroke();
-
-    // codename
-    ctx.fillStyle = "#AAB7C8";
-    ctx.font = "400 28px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(T("alias_h"), W / 2, 430);
-    ctx.fillStyle = "#F4F7FB";
-    ctx.font = "700 72px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(alias, W / 2, 510);
-
-    // score
-    ctx.fillStyle = "#AAB7C8";
-    ctx.font = "400 28px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(T("score_line"), W / 2, 590);
-    ctx.fillStyle = "#E5B95C";
-    ctx.font = "800 180px 'Cascadia Code', Consolas, monospace";
-    ctx.shadowColor = "rgba(229,185,92,0.4)"; ctx.shadowBlur = 40;
-    ctx.fillText(pct + "%", W / 2, 760);
-    ctx.shadowBlur = 0;
-
-    // rank
-    ctx.fillStyle = "#4DA3FF";
-    ctx.font = "700 42px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    const rankStars = "★".repeat(rank.num) + "☆".repeat(5 - rank.num);
-    ctx.fillText(rankStars, W / 2, 830);
-    ctx.fillStyle = "#F4F7FB";
-    ctx.font = "600 36px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(rankText, W / 2, 880);
-
-    // date
-    ctx.fillStyle = "#AAB7C8";
-    ctx.font = "400 24px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-    ctx.fillText(T("card_date") + ": " + dateStr, W / 2, 930);
-
-    // QR corner (bottom-right)
-    const qrSize = 130, qrX = W - qrSize - 50, qrY = H - qrSize - 50;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16);
-    const qrImg = new Image();
-    // draw QR async
-    const iconImg = new Image();
-    let loaded = 0;
-    const drawQR = () => {
-      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-      ctx.fillStyle = "#AAB7C8";
-      ctx.font = "400 18px 'Segoe UI', 'Noto Sans Thai', sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText(T("card_scan"), qrX - 15, qrY + qrSize / 2);
-      ctx.textAlign = "center";
-    };
-    qrImg.onload = () => { drawQR(); };
-    qrImg.src = ASSETS + "/qr.png";
-
-    // icon (top-left)
-    const iconSize = 70;
-    iconImg.onload = () => ctx.drawImage(iconImg, 50, 60, iconSize, iconSize);
-    iconImg.src = ASSETS + "/icon.png";
-
-    return canvas;
+  /* ═══════════════════ SAVE / SHARE THE RESULT PAGE ITSELF (html2canvas) ═══════════════════ */
+  async function reportCanvas() {
+    const el = document.querySelector(".report-card");
+    if (!el || !window.html2canvas) return null;
+    try {
+      return await html2canvas(el, {
+        backgroundColor: "#0B1220",
+        scale: Math.max(1.5, Math.min(2.5, window.devicePixelRatio || 1) * 1.5),
+        useCORS: true, logging: false,
+      });
+    } catch (e) { return null; }
   }
-
-  function shareScoreCard(canvas) {
-    canvas.toBlob((blob) => {
+  async function saveReportImage() {
+    const c = await reportCanvas();
+    if (!c) return;
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = "ai-detective-report.png";
+    a.click();
+  }
+  async function shareReportImage() {
+    const c = await reportCanvas();
+    if (!c) return;
+    c.toBlob((blob) => {
       if (!blob) return;
-      const file = new File([blob], "ai-detective-score.png", { type: "image/png" });
+      const file = new File([blob], "ai-detective-report.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: T("title"), text: T("score_sub").replace("{p}", "X") })
-          .catch(() => {});
+        navigator.share({ files: [file], title: T("title") }).catch(() => {});
       } else {
-        // fallback: download
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "ai-detective-score.png";
+        a.download = file.name;
         a.click();
         URL.revokeObjectURL(a.href);
       }
     }, "image/png");
-  }
-
-  function saveScoreCard(canvas) {
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = "ai-detective-score.png";
-    a.click();
   }
 
   /* ═══════════════════ FINAL REPORT (reusable: live timeline + reload view) ═══════════════════ */
@@ -428,10 +340,9 @@
       <h3 class="report-sec">${T("ach_h")}</h3>
       <div class="ach-row" id="ach-row"></div>
 
-      <div id="score-card-wrap"><canvas id="score-card-canvas"></canvas></div>
       <div class="card-actions">
-        <button class="jspsych-btn" id="card-save" style="display:none">${T("card_save")}</button>
-        <button class="jspsych-btn jspsych-btn--secondary" id="card-share" style="display:none">${T("card_share")}</button>
+        <button class="jspsych-btn" id="card-save">${T("card_save")}</button>
+        <button class="jspsych-btn jspsych-btn--secondary" id="card-share">${T("card_share")}</button>
       </div>
       <p style="margin-top:18px;font-size:1.15rem">
         <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a>
@@ -504,15 +415,8 @@
     } catch (e) {
       el("dp-rank").innerHTML = `<p class="form-error" style="text-align:center">${T("prep_err")}</p>`;
     }
-    const canvas = el("score-card-canvas");
-    if (canvas) {
-      renderScoreCard(canvas, S.alias, pct);
-      const saveBtn = el("card-save");
-      const shareBtn = el("card-share");
-      saveBtn.style.display = ""; shareBtn.style.display = "";
-      saveBtn.onclick = () => saveScoreCard(canvas);
-      shareBtn.onclick = () => shareScoreCard(canvas);
-    }
+    el("card-save").onclick = () => saveReportImage();
+    el("card-share").onclick = () => shareReportImage();
   }
 
   /* ═══════════════════ DIU VISUAL KIT (inline SVG — no external assets) ═══════════════════ */
@@ -567,7 +471,7 @@
     const pct = Math.max(0, Math.min(100, Math.round(100 * (n - 1) / total)));
     return `<div class="trial-top">
         <span class="case-mini">${caseTag}</span>
-        <span class="dp-chip">${T("dp_chip")} ${S.dpDisplay.toLocaleString()}</span>
+        ${SHOW_DP_MILESTONES ? `<span class="dp-chip">${T("dp_chip")} ${S.dpDisplay.toLocaleString()}</span>` : ``}
         <span class="ev-count">${fmt(T("evidence_n"), { n, total })}</span>
       </div>
       <div class="ev-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
@@ -685,7 +589,7 @@
         let stl = null;
         try { stl = await (await fetch(`${API}/state.php?session_id=${last.sid}`)).json(); } catch { stl = null; }
         if (stl && stl.ok && stl.completed) {
-          S.lang = last.lang || "en"; window.GAME_LANG = S.lang;
+          setLang(last.lang || "en");
           S.session = last.sid; S.alias = last.alias || "";
           return playedScreen();
         }
@@ -695,7 +599,7 @@
     let st = null;
     try { st = await (await fetch(`${API}/state.php?session_id=${ctx.sid}`)).json(); } catch { st = null; }
     if (!st || !st.ok) { clearCtx(); return stage1(); }
-    S.lang = ctx.lang || "en"; window.GAME_LANG = S.lang;
+    setLang(ctx.lang || "en");
     S.session = ctx.sid; S.birth_year = ctx.birth_year; S.gender = ctx.gender || ""; S.alias = ctx.alias || "";
     if (st.completed) return playedScreen();
     S.plan = st.plan;
@@ -745,7 +649,7 @@
       type: jsPsychHtmlButtonResponse,
       stimulus: `<h1 style="font-size:3rem">🕵️</h1><h2>${STRINGS.en.lang_pick}</h2><h2>${STRINGS.th.lang_pick}</h2>`,
       choices: ["English", "ไทย"],
-      on_finish: (d) => { S.lang = d.response === 0 ? "en" : "th"; window.GAME_LANG = S.lang; },
+      on_finish: (d) => { setLang(d.response === 0 ? "en" : "th"); },
     };
     const welcome = {
       type: jsPsychHtmlButtonResponse,
@@ -782,6 +686,15 @@
             <div class="howto-cap">${T("how_single")}</div>
             <p class="howto-p">${T("briefing_inv2_p")}</p>
           </div>
+        </div>
+        <div class="dp-rules">
+          <div class="dp-rules-h">${T("dp_rules_h")}</div>
+          <ul>
+            <li><b>+100</b><span>${T("dp_rules_1")}</span></li>
+            <li><b>+50</b><span>${T("dp_rules_2")}</span></li>
+            <li><b>+200</b><span>${T("dp_rules_3")}</span></li>
+            <li><b>+300</b><span>${T("dp_rules_4")}</span></li>
+          </ul>
         </div>
         <p class="hint">${T("briefing_note")}</p>
       </div>`,
@@ -1019,7 +932,7 @@
     // ── Investigation 01: 12 × 2AFC ──
     plan.round1.forEach((t, i) => {
       if (done.r1.has(i + 1)) return;
-      const msKey = milestoneKey(i + 1, 12);
+      const ms = milestoneAt(i + 1, 12);
       timeline.push(withQuitGuard({
         type: jsPsychHtmlButtonResponse,
         stim: true,
@@ -1038,9 +951,9 @@
           const chosen = t.ai_side === "left"
             ? (d.response === 0 ? t.ai.id : t.real.id) : (d.response === 0 ? t.real.id : t.ai.id);
           saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) });
-          if (msKey) milestoneToast(msKey);   // progress toast — post-response only
+          if (ms) milestoneToast(ms);   // progress toast — post-response only
         },
-        post_trial_gap: msKey ? 2100 : GAP,   // room for the toast before the next stimulus
+        post_trial_gap: ms ? 2100 : GAP,   // room for the toast before the next stimulus
       }));
     });
 
@@ -1087,7 +1000,7 @@
     // ── Investigation 02: 24 × AI/Real ──
     plan.round2.forEach((t, i) => {
       if (done.r2.has(i + 1)) return;
-      const msKey = milestoneKey(i + 1, 24);
+      const ms = milestoneAt(i + 1, 24);
       timeline.push(withQuitGuard({
         type: jsPsychHtmlButtonResponse,
         stim: true,
@@ -1104,9 +1017,9 @@
           stampOverlay(d.response === 0 ? "ai" : "real");
           saveTrial({ session_id: S.session, round: "2", trial_index: i + 1, image_id: t.id,
                       response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) });
-          if (msKey) milestoneToast(msKey);
+          if (ms) milestoneToast(ms);
         },
-        post_trial_gap: msKey ? 2100 : GAP,
+        post_trial_gap: ms ? 2100 : GAP,
       }));
     });
 

@@ -40,6 +40,7 @@
   --cyan: #69B7E8;
   --terminal-font: "Cascadia Code", "Fira Code", "SF Mono", Consolas, monospace;
   --font-display: "Detective Manero", "Kanit", "Segoe UI", "Noto Sans Thai", sans-serif;
+  --font-display-th: "Kanit", "Segoe UI", "Noto Sans Thai", sans-serif;
   --font-num: "Determination", "Cascadia Code", Consolas, monospace;
   --body-font: "Inter", "Roboto", "Segoe UI", system-ui, -apple-system,
                "Noto Sans Thai UI", "Noto Sans Thai", sans-serif;
@@ -56,6 +57,8 @@ body {
   font-family: var(--body-font); font-size: 15px; line-height: 1.55;
   position: relative; overflow-x: hidden;
 }
+/* Thai language: render display text (incl. Latin like "AI") uniformly in Kanit */
+body.lang-th { --font-display: var(--font-display-th); }
 
 /* Subtle scanline overlay (pure CSS, no image needed) */
 body::before {
@@ -408,7 +411,7 @@ button.pair-btn.pair-flashed { animation: flash-pulse .35s cubic-bezier(.16,1,.3
 .dp-block, .rank-block {
   flex: 1 1 150px; background: var(--surface2); border: 1px solid var(--line);
   border-radius: 12px; padding: 12px; display: flex; flex-direction: column;
-  align-items: center; gap: 2px; text-align: center;
+  align-items: center; justify-content: center; gap: 2px; text-align: center;
 }
 .dp-block { border-color: rgba(229, 185, 92, .4); }
 .dp-value {
@@ -449,6 +452,23 @@ button.pair-btn.pair-flashed { animation: flash-pulse .35s cubic-bezier(.16,1,.3
 .ms100-banner span { font-size: .85rem; color: var(--muted); }
 .enc-line { text-align: center; color: var(--gold); font-weight: 600; margin-top: 10px; }
 
+/* ── DP scoring rules (briefing) ── */
+.dp-rules {
+  background: var(--surface2); border: 1px solid rgba(229, 185, 92, .35);
+  border-radius: 12px; padding: 12px 16px; margin: 12px 0 4px;
+}
+.dp-rules-h {
+  font-family: var(--terminal-font); font-size: .7rem; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+}
+.dp-rules ul { list-style: none; margin: 0; padding: 0; }
+.dp-rules li { display: flex; align-items: baseline; gap: 10px; margin: 5px 0; }
+.dp-rules li b {
+  font-family: var(--font-num); color: var(--gold); min-width: 52px;
+  font-size: .95rem; text-align: right;
+}
+.dp-rules li span { color: var(--muted); font-size: .9rem; }
+
 /* ═══════════ MILESTONE TOAST (post-response only — never inside the RT window) ═══════════ */
 #milestone-toast {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
@@ -462,7 +482,7 @@ button.pair-btn.pair-flashed { animation: flash-pulse .35s cubic-bezier(.16,1,.3
 #milestone-toast .ms-badge { display: flex; flex: none; }
 #milestone-toast .ms-text { display: flex; flex-direction: column; text-align: left; }
 #milestone-toast .ms-text b { font-family: var(--font-display); color: var(--gold); font-size: 1.05rem; }
-#milestone-toast .ms-text span { font-size: .78rem; color: var(--muted); }
+#milestone-toast .ms-text span { font-size: .72rem; color: var(--gold); font-weight: 700; letter-spacing: .18em; opacity: .85; }
 @keyframes ms-toast-in {
   0%   { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(.9); }
   12%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.02); }

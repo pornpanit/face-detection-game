@@ -4,6 +4,41 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-04 — Session 21: DP display trimmed to report-only, 50%-only toast, save-page-as-image, tie-break
+
+### DP display (owner decisions)
+- **DP removed during gameplay** (SHOW_DP_MILESTONES=false): no DP chip in trial
+  headers, no DP tiles on completion screens. DP + full breakdown shown ONLY in
+  the final report.
+- **DP scoring rules on the Mission Briefing** (TH/EN): +100 correct · +50 every
+  3-in-a-row · +200 per investigation · +300 mission.
+
+### Progress achievements simplified
+- Only the **50% milestone** toast remains (25%/75% removed) — fires post-response
+  at trial round(total×0.5); toast text shortened to achievement name + "50%".
+
+### Result page
+- Stat tiles now vertically centered (score/time sit mid-tile next to the taller
+  rank tile).
+- **SAVE/SHARE now snapshots the styled report page itself** via locally-vendored
+  html2canvas 1.4.1 (public/lib/, no CDN). The old canvas-drawn PNG "case report"
+  card is removed (was less polished than the live page).
+
+### Leaderboard tie-break (Option A, probe-verified)
+- ORDER BY DP → highest streak → accuracy → earliest case closed. Probe caught and
+  fixed a priority flaw (accuracy before streak made the streak rule never fire on
+  real ties — e.g. DP 1400 via 6-correct+streak vs 7-correct scattered). Tie-break
+  note displayed on the leaderboard page.
+
+### Thai typography
+- Mixed Thai+Latin display text (e.g. "นักสืบ AI", "คุณแยกใบหน้า AI ออกจากคนจริงได้ไหม?")
+  now renders uniformly in Kanit when language=th (body.lang-th swaps the display
+  font stack); English keeps Detective Manero. live.html challenge line likewise.
+
+### Verification
+- node --check + php -l clean; tie-break probe (equal DP → streak-6 outranks
+  scattered) passed then cleaned up; e2e 9/9; all pages 200 (assets v18).
+
 ## 2026-11-04 — Session 20: streak system, progress achievements, DP display, quit-flow fixes, percent bug fix
 
 ### Streak system (server-side only — correctness still never reaches the client)

@@ -193,6 +193,13 @@ const STRINGS = {
     view_report_sub: "See your investigation report again",
     quit_thanks: "Thanks for playing, Detective!",
     going_board: "Taking you to the leaderboard…",
+    /* ── DP rules (briefing) + tie-break note ── */
+    dp_rules_h: "DETECTIVE POINTS",
+    dp_rules_1: "Correct identification",
+    dp_rules_2: "Every 3 consecutive correct",
+    dp_rules_3: "Complete an investigation",
+    dp_rules_4: "Complete the entire mission",
+    tie_note: "Ties broken by highest streak, then earliest case closed",
   },
   th: {
     title: "นักสืบ AI",
@@ -387,6 +394,13 @@ const STRINGS = {
     view_report_sub: "ดูรายงานการสืบสวนของคุณอีกครั้ง",
     quit_thanks: "ขอบคุณที่ร่วมเล่น นักสืบ!",
     going_board: "กำลังพาไปหน้าบอร์ดอันดับ…",
+    /* ── กติกาคะแนน (หน้าบรีฟ) + กติกาเท่ากัน ── */
+    dp_rules_h: "คะแนนนักสืบ (DP)",
+    dp_rules_1: "ตอบถูก",
+    dp_rules_2: "ตอบถูกต่อเนื่องทุก 3 ครั้ง",
+    dp_rules_3: "จบการสืบสวน 1 คดี",
+    dp_rules_4: "จบภารกิจทั้งหมด",
+    tie_note: "คะแนนเท่ากัน: วัดจากสตรีกสูงสุด → ปิดคดีก่อน",
   },
 };
 
