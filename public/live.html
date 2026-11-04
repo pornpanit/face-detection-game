@@ -236,9 +236,31 @@
     let prevChamp = "";
     let soundOn = false; // booth sound: opt-in
 
-    /* Booth fanfare (WebAudio) */
+    /* Booth audio: fanfare (WebAudio) + ambient board loop (opt-in via sound toggle) */
     const Booth = {
       ctx: null,
+      music: null,
+      musicOn(on) {
+        try {
+          if (on) {
+            if (!this.music) {
+              this.music = new Audio("assets/music/board.mp3");
+              this.music.loop = true; this.music.volume = 0;
+            }
+            this.music.play().then(() => {
+              const t0 = performance.now(), v = 0.28;
+              const fade = () => { const p = Math.min(1, (performance.now() - t0) / 1200);
+                this.music.volume = v * p; if (p < 1) requestAnimationFrame(fade); };
+              fade();
+            }).catch(() => {});
+          } else if (this.music) {
+            const m = this.music, v0 = m.volume, t0 = performance.now();
+            const fade = () => { const p = Math.min(1, (performance.now() - t0) / 600);
+              m.volume = v0 * (1 - p); if (p < 1) requestAnimationFrame(fade); else m.pause(); };
+            fade();
+          }
+        } catch (e) {}
+      },
       fanfare() {
         if (!soundOn) return;
         if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
@@ -322,7 +344,7 @@
     const soundBtn = document.createElement("button");
     soundBtn.id = "booth-sound"; soundBtn.textContent = "🔇";
     soundBtn.title = "Toggle booth sound";
-    soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; if (soundOn) Booth.fanfare(); };
+    soundBtn.onclick = () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? "🔊" : "🔇"; Booth.musicOn(soundOn); if (soundOn) Booth.fanfare(); };
     document.body.appendChild(soundBtn);
   </script>
 </body>

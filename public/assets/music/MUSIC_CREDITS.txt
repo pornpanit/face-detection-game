@@ -1,0 +1,12 @@
+Music credits (royalty-free sources, provided by the project owner 2026-11-04)
+==============================================================================
+
+background.mp3  — excerpt (12s–92s, 80s loop, 128kbps) of:
+  "Detective Background Music | Crime Scene, Spy, Investigation [Royalty Free]"
+complete.mp3    — "detective music audio by Flip it up toonc" (29.7s, 128kbps)
+board.mp3       — excerpt (8s–248s, 240s loop, 112kbps) of:
+  "Detective Music for Board Games | Ultimate Mystery Background Ambience for
+  Crime Games Like Clue"
+
+Trimmed/re-encoded with ffmpeg for web delivery. Verify each track's license
+terms before public distribution beyond the event.
