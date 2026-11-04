@@ -80,7 +80,19 @@ try {
            image_id=EXCLUDED.image_id, pair_image_id=EXCLUDED.pair_image_id, image_type=EXCLUDED.image_type,
            model=EXCLUDED.model, response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
     $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $model, $response, $correct, $rt]);
-    json_out(['ok' => true, 'correct' => null]);   // correctness NEVER revealed to client
+    // Streak-milestone signal for the in-game toast (owner-approved feedback window):
+    // returned ONLY when this answer just made a run of exactly 3 or 5 correct —
+    // never otherwise, so per-trial correctness stays hidden.
+    $streakMs = null;
+    $q = $db->prepare("SELECT trial_index, correct FROM trials WHERE session_id = ? AND round = ? ORDER BY trial_index");
+    $q->execute([$sid, $round]);
+    $run = 0; $seen = false;
+    foreach ($q->fetchAll(PDO::FETCH_NUM) as [$ti, $cor]) {
+        $run = ((int) $cor === 1) ? $run + 1 : 0;
+        if ((int) $ti === $idx) { $seen = true; break; }
+    }
+    if ($seen && ($run === 3 || $run === 5)) $streakMs = $run;
+    json_out(['ok' => true, 'correct' => null, 'streak_ms' => $streakMs]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);
 }

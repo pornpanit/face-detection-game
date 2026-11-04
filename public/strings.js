@@ -152,6 +152,7 @@ const STRINGS = {
     tie_note: "Ties broken by highest streak, then earliest case closed",
     /* ── checked stamp / survey buttons / LINE hint / board count ── */
     stamp_checked: "CHECKED",
+    streak_toast: "STREAK {n}!",
     survey_q_n: "Question {n} / 8",
     line_hint: "For the best experience, open in Chrome or Safari",
     line_copy: "Copy link",
@@ -309,6 +310,7 @@ const STRINGS = {
     tie_note: "คะแนนเท่ากัน: วัดจากสตรีกสูงสุด → ปิดคดีก่อน",
     /* ── ตรางาม / ปุ่มแบบสอบถาม / แบนเนอร์ LINE / จำนวนบนบอร์ด ── */
     stamp_checked: "ตรวจสอบแล้ว",
+    streak_toast: "ตอบถูกต่อเนื่อง {n} ครั้ง!",
     survey_q_n: "คำถาม {n} / 8",
     line_hint: "เปิดใน Chrome หรือ Safari เพื่อประสบการณ์ที่ดีที่สุด",
     line_copy: "คัดลอกลิงก์",

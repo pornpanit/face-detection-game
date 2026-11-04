@@ -68,6 +68,21 @@
     setTimeout(() => el.remove(), 1600);
   }
 
+  /* Streak-milestone celebration (owner-approved): the SERVER says when a run
+     just reached 3 or 5 — the client still never computes correctness itself.
+     Fires post-response during the trial gap; never overlaps a stimulus. */
+  function streakToast(n) {
+    removeStamp();
+    document.getElementById("milestone-toast")?.remove();
+    const el = document.createElement("div");
+    el.id = "milestone-toast";
+    el.innerHTML = `<div class="ms-badge">🔥</div>
+      <div class="ms-text"><b>${fmt(T("streak_toast"), { n })}</b><span>+30 DP</span></div>`;
+    document.body.appendChild(el);
+    SoundFX.play("stamp");
+    setTimeout(() => el.remove(), 1600);
+  }
+
   /* ═══════════════════ SOUND ENGINE (WebAudio, zero files) ═══════════════════ */
   const SoundFX = {
     ctx: null,
@@ -573,8 +588,8 @@
     outboxSave(rest);
   }
   async function saveTrial(payload) {
-    try { await postJSON(`${API}/trial.php`, payload); }
-    catch { outboxSave([...outbox(), { body: payload }]); }
+    try { return await postJSON(`${API}/trial.php`, payload); }
+    catch { outboxSave([...outbox(), { body: payload }]); return null; }
   }
 
   /* ═══════════════════ SESSION CONTEXT ═══════════════════ */
@@ -1043,7 +1058,8 @@
           checkedSlide(d.response);   // ✓ CHECKED + paper slide — post-response, no correctness info
           const chosen = t.ai_side === "left"
             ? (d.response === 0 ? t.ai.id : t.real.id) : (d.response === 0 ? t.real.id : t.ai.id);
-          saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) });
+          saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) })
+            .then((r) => { if (r && r.streak_ms) streakToast(r.streak_ms); });
           if (ms) milestoneToast(ms);   // progress toast — post-response only
         },
         post_trial_gap: ms ? 2100 : GAP,   // room for the toast before the next stimulus
@@ -1109,7 +1125,8 @@
           SoundFX.play("shutter");
           stampOverlay(d.response === 0 ? "ai" : "real");
           saveTrial({ session_id: S.session, round: "2", trial_index: i + 1, image_id: t.id,
-                      response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) });
+                      response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) })
+            .then((r) => { if (r && r.streak_ms) streakToast(r.streak_ms); });
           if (ms) milestoneToast(ms);
         },
         post_trial_gap: ms ? 2100 : GAP,

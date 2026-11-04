@@ -1,92 +1,65 @@
 # PROJECT STATUS — Handoff Document
 
-**Date**: 2026-11-03 (Session 18)
-**Purpose**: Complete status for continuing work on the lab PC
-**Audience**: Project owner (Pornpanit) or any developer picking this up
+**Date**: 2026-11-04 (Session 23) · **Purpose**: current state at a glance
+**Slide source**: `docs/PROJECT_OVERVIEW.md` · **Full history**: `CHANGELOG.md` (exact times)
 
-> 🔑 Credentials are NEVER stored in this repo. DB passwords + admin password live in
-> the lab PC's `/home/lab/face-detection/secrets/db_credentials.json` and the php-fpm
-> pool env. (An older revision of this file contained an admin password and Azure DB
-> host in plaintext — rotate/removed; never repeat.)
+> 🔑 Credentials are NEVER stored in this repo. DB passwords + admin password live on the
+> lab PC's `secrets/db_credentials.json` and the php-fpm pool env.
 
 ---
 
-## 1. What's Built and Working (Current State)
+## 1. Live system (all working, e2e 9/9)
 
-### Live System — lab PC instance (ACTIVE)
-- **Host**: lab PC (Ubuntu 26.04, 8-core, 182 GB RAM) — nginx → PHP 8.5-FPM → PostgreSQL 18
-- **URLs**:
-  - ngrok static domain (permanent, testing link): `https://wildlife-moisten-economic.ngrok-free.dev`
-  - Cloudflare quick tunnel (event primary; URL changes on service restart): see `event_url.sh`
-  - Local: `http://127.0.0.1/` (or `:8090`), admin `/admin.php`, health `/api/health.php`
-- **Game flow**: Signup (codename + demographics + device type + viewport) → practice →
-  Investigation 1 (12 × 2AFC) → Investigation 2 (24 × AI/Real) → consent → [survey] →
-  prize → score card. **Replays allowed** (flagged `is_replay` in exports). Quit flow + resume supported.
-- **Admin dashboard**: R1/R2 sections, confusion matrix, scatter, accuracy histograms,
-  survey panel, **Device pie**, device column in sessions, hide/show test sessions
-- **DB**: `facedetect` (research, anonymous) + `facedetect_prize` (isolated credentials);
-  nightly 02:30 pg_dump backups (14 days) to `/home/lab/face-detection/backups/`
-- **Tunnels**: systemd services `cloudflared-quick` + `ngrok-static`; zero inbound ports
-  (UFW allows SSH/HTTP from LAN only); Ubuntu auto-reboot disabled
+- **Host**: lab PC (Ubuntu) — nginx → PHP 8.5-FPM → PostgreSQL 18 (`facedetect`
+  research + `facedetect_prize`, isolated credentials). Nightly 02:30 pg_dump.
+- **URLs**: ngrok static (permanent) · Cloudflare quick tunnel (event primary,
+  changes on restart) · `http://127.0.0.1/` locally. Admin `/admin.php`.
+- **Player flow**: QR → TH/EN → welcome + music → briefing (task + DP rules) →
+  demographics → 2 training trials → **Case 001** (12×2AFC) → **Case 002**
+  (24×single) → case closed (per-round DP) → consent → tappable survey → prize →
+  **final report** (%, DP breakdown, play time, rank, streak, achievements,
+  page-snapshot save/share) → leaderboard (all ranks, your row highlighted).
+  Quit → consent → thanks → leaderboard. Resume-safe; replays flagged.
+- **Gamification**: DP = correct×100 + streak (+10/consecutive, +30@3, +30@5)
+  + 700 completion · 5 ranks · 5 achievements · 50% progress toast ·
+  streak-milestone celebrations (server-driven, post-response) · CHECKED-stamp
+  + paper-slide feedback · music throughout (ducked during trials, 🎵/🔊 toggles).
+- **Research safeguards intact**: server-side correctness, per-trial idempotent
+  saves, RT from stimulus onset, no per-trial correctness feedback (streak
+  milestones are the one owner-approved exception), identical flow for everyone.
 
-### Legacy — Azure instance (FROZEN)
-- `https://face-detective.azurewebsites.net` — old MySQL version, untouched, usable as a
-  last-resort fallback QR. Its repo `pornpanit/ai-detective-openhouse` (branch `main`) is
-  frozen: **never merge `postgres-local` into it** — the Azure deploy workflow would ship
-  Postgres code to a MySQL site.
+## 2. Image pool (v4 FINAL — deployed manifest verified)
 
-### Repo
-- **Active (this)**: private `face-detection-game`, branch `main` (history: postgres-local)
-- Old public repo frozen as the Azure project
+22,968 images / 9 models: ffhq 7,008 · sg1/sg2/sg3 4,004 each · sd15 874 ·
+sdxl 828 · sd21 794 · sd3 746 · flux 706 (+40 practice). Full provenance:
+`docs/DATASET_REPORT.md`. Sessions draw model-stratified, gender-balanced
+(30-min no-reuse window); pool cells vary 102–3,500 by model×gender.
 
-## 2. Image Pool (current)
+## 3. Admin dashboard
 
-| Family | Models | Pool | Notes |
-|---|---|---|---|
-| Real | ffhq | 2,000 | reused from the original QA'd pool |
-| GAN | sg1, sg3 | 1,348 each | StyleGAN1 + StyleGAN3 tars |
-| Diffusion | sd15 sd21 sd3 sdxl flux | see `public/assets/pool_manifest.csv` | full-set sampling + Female top-up run 2026-11-03 |
-| Pending | ffhq 2,700 total, sg2 | — | top-up when FFHQ + StyleGAN2 tars arrive (same builder) |
+Per-investigation accuracy (2AFC pair-type resolved), row-normalized confusion
+matrix, RT histograms (median/p90), response tendency split, accuracy & RT by
+generator model, accuracy across trial position, survey counts, device/cohort
+pies, session table + test-hide, **prize register** (isolated DB + CSV).
+Research CSVs via admin-gated URL: `api/export.php?type=sessions|trials|dprime`.
 
-Per-player design: 24 real + 12 GAN (one per model per round, cycling) + 12 diffusion
-(5-model cycling) + 3 practice = 51 faces, 38 trial rows.
+## 4. Open items
 
-## 3. Open Items Checklist
-
-| # | Item | Priority | Status |
-|---|---|---|---|
-| 1 | **IRB confirmation** for post-game consent | 🔴 Critical | Pending (user action) |
-| 2 | FFHQ + StyleGAN2 tars → pool top-up | 🟡 Medium | Blocked on download (builder ready) |
-| 3 | Event QR print + phone load test (both tunnels) | 🟡 Medium | `make_qr.py` ready; do morning of event |
-| 4 | Prize mechanics (winner rule, timing) | 🟡 Medium | Pending (user action) |
-| 5 | Uptime monitoring on `/api/health.php` | 🟢 Low | Needs stable URL (post-domain) |
-| 6 | Optional: buy domain → named Cloudflare tunnel (permanent QR + edge cache) | 🟢 Low | ~$10/yr; quick-tunnel plan works without |
-
-Done in Session 18: hosting (local PC), Postgres migration, schema v2 (models, device,
-viewport), replay freedom, 7-model pool, tunnels, repo split, docs + changelog.
-
-## 4. Key Documents Reference
-
-| Document | Location | Status |
+| # | Item | Priority |
 |---|---|---|
-| CHANGELOG.md | root | ✅ Current (Session 18) |
-| README.md | root | ✅ Current |
-| docs/RUNBOOK.md | docs/ | ✅ Current (operations; redacted copy — secrets live on the PC) |
-| docs/NEW_PC_SETUP.md | docs/ | ✅ Current (Linux + Windows legacy) |
-| PROJECT_STATUS.md | root | ✅ This document |
-| docs/EVENT_PARALLEL_WEB_PLAN.md | docs/ | ⚠️ Historical (superseded by Session 18 merge — Postgres instead of SQLite) |
-| docs/DATASET_REPORT.md | docs/ | ⚠️ Original pool provenance; new pool needs an addendum |
-| PROJECT_REPORT.md / design_v01 | root | ⚠️ Outdated (flow order, old schema) |
-| OpenSpec specs | openspec/ | ⚠️ Need update for replay freedom + device capture |
+| 1 | IRB confirmation (post-game consent) | 🔴 |
+| 2 | Prize mechanics (winner rule, timing) | 🟡 |
+| 3 | Event QR print + phone load test (both tunnels) | 🟡 |
+| 4 | Font/music license check for public distribution | 🟡 |
+| 5 | Optional: named Cloudflare domain (permanent QR + edge cache) | 🟢 |
 
-## 5. Technical Debt & Known Issues
+## 5. Docs map
 
-| Issue | Impact | Fix needed |
-|---|---|---|
-| ngrok free: 1 GB/month + interstitial warning page | testing only | accept; event uses Cloudflare |
-| Quick-tunnel URL changes on service restart | printed QRs must be generated event-morning | buy domain → named tunnel |
-| `local_sanity.py` / `export_research.py` still Windows-only | CLI exports | use admin dashboard exports; port if needed |
-| PreSocial diffusion sets Male-skewed | Female diffusion cells smaller than Male | accepted after full-set top-up; note in analysis |
-| Old repo leaked a password in PROJECT_STATUS (public) | low (Azure instance being retired) | rotate Azure credentials if kept; repo frozen |
+README.md (current overview) · docs/PROJECT_OVERVIEW.md (slide source) ·
+docs/RUNBOOK.md (operations + self-deploy) · docs/NEW_PC_SETUP.md ·
+docs/DATASET_REPORT.md (pool provenance) · CHANGELOG.md (exact timestamps) ·
+design_v01 (historical research design). Original media archived at
+`/home/lab/face-detection/backups/media-sources/`.
 
-*Generated 2026-11-03, Session 18.*
+*Generated 2026-11-04, Session 23.*
+

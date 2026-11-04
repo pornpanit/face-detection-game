@@ -4,6 +4,24 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-04 13:44 — Session 23b: streak-milestone celebrations + full docs refresh
+
+### Streak celebrations (Q1=A: big bonuses only)
+- trial.php now returns `streak_ms` = 3 or 5 ONLY when the just-saved answer
+  completes a run of exactly 3 or 5 correct (never otherwise; correctness per
+  trial remains hidden). Client shows a 🔥 toast ("ตอบถูกต่อเนื่อง 3 ครั้ง! +30")
+  post-response during the trial gap. Probe: fires at 3, 5, and again at a
+  second run's 3; silent everywhere else. Methods note: limited feedback window.
+- saveTrial now returns the API response (outbox path returns null).
+
+### Docs (for presentation slides)
+- README.md rewritten to the current system; PROJECT_STATUS.md refreshed
+  (Session-23 state, pool v4, open items); NEW docs/PROJECT_OVERVIEW.md as the
+  slide source (design, architecture, pipeline, timeline with exact times);
+- DATASET_REPORT.md: v4 addendum — 22,968 images / 9 models, per-model counts,
+  cell-size notes (verified against the live manifest);
+- design_v01 marked HISTORICAL (locked research design source).
+
 ## 2026-11-04 13:17 — Session 23: streak formula v2, round-DP screens, music during play, repo cleanup
 
 ### Scoring
