@@ -181,25 +181,83 @@
     },
   };
 
-  function setupMuteToggle() {
+  /* ═══════════════════ MUSIC ENGINE (files optional — no-ops until provided) ═══════════════════
+     Drop files into public/assets/music/ :  background.mp3 (welcome/briefing loop),
+     complete.mp3 (final report sting). Fade-out happens BEFORE any trial — music
+     never plays during stimulus judgment (RT protection). */
+  const MusicFX = {
+    on: (() => { try { return localStorage.getItem("aidtect_music") !== "0"; } catch { return true; } })(),
+    files: { bg: "assets/music/background.mp3", complete: "assets/music/complete.mp3" },
+    tracks: {}, current: null,
+    vol: 0.35,
+    play(name, { loop = true, fadeMs = 900 } = {}) {
+      if (!this.on) return;
+      try {
+        if (!this.tracks[name]) {
+          const a = new Audio(this.files[name]);
+          a.loop = loop; a.volume = 0; a.preload = "auto";
+          a.addEventListener("error", () => { this.tracks[name] = null; });
+          this.tracks[name] = a;
+        }
+        const a = this.tracks[name];
+        if (!a) return;                       // file not present yet — silent no-op
+        this.stop(600);
+        a.currentTime = 0;
+        a.play().then(() => {
+          const v = this.vol, t0 = performance.now();
+          const fade = () => { const p = Math.min(1, (performance.now() - t0) / fadeMs);
+            a.volume = v * p; if (p < 1) requestAnimationFrame(fade); };
+          fade();
+        }).catch(() => {});
+        this.current = a;
+      } catch {}
+    },
+    stop(fadeMs = 1400) {
+      const a = this.current; if (!a) return; this.current = null;
+      const v0 = a.volume, t0 = performance.now();
+      const fade = () => { const p = Math.min(1, (performance.now() - t0) / fadeMs);
+        a.volume = v0 * (1 - p);
+        if (p < 1) requestAnimationFrame(fade); else { a.pause(); a.currentTime = 0; } };
+      fade();
+    },
+    setOn(v) {
+      this.on = v;
+      try { localStorage.setItem("aidtect_music", v ? "1" : "0"); } catch {}
+      if (!v) this.stop(400);
+    },
+  };
+
+  function setupAudioToggles() {
     if (document.getElementById("mute-btn")) return;
-    const btn = document.createElement("button");
-    btn.id = "mute-btn";
-    btn.textContent = SoundFX.muted ? T("mute_off") : T("mute_on");
-    btn.classList.toggle("muted", SoundFX.muted);
-    btn.onclick = () => SoundFX.toggle();
-    document.body.appendChild(btn);
+    const mb = document.createElement("button");
+    mb.id = "music-btn";
+    mb.textContent = "🎵";
+    mb.title = "Music";
+    mb.classList.toggle("muted", !MusicFX.on);
+    mb.onclick = () => { const on = !MusicFX.on; MusicFX.setOn(on); mb.classList.toggle("muted", !on); };
+    const sb = document.createElement("button");
+    sb.id = "mute-btn";
+    sb.textContent = SoundFX.muted ? T("mute_off") : T("mute_on");
+    sb.classList.toggle("muted", SoundFX.muted);
+    sb.onclick = () => SoundFX.toggle();
+    document.body.appendChild(mb);
+    document.body.appendChild(sb);
   }
 
   /* ═══════════════════ VISUAL STAMP ( Investigation 1: glow effect, Investigation 2: text stamp ) ═══════════════════ */
-  /* Investigation 1 + practice pair: brief gold pulse on the selected face.
-     Pure CSS keyframe class — completes inside the post-trial gap, ends at the
-     resting state, so no inline styles/timers can leak or ghost on mobile. */
-  function faceFlash(btnEl) {
-    if (!btnEl) return;
-    btnEl.classList.remove("pair-flashed");
-    void btnEl.offsetWidth; // restart the animation if the class is re-applied
-    btnEl.classList.add("pair-flashed");
+  /* Investigation 1 + practice pair: ✓ CHECKED stamp slams onto the tapped face, then
+     both cards slide away like paper. Pure CSS keyframes — completes inside the
+     post-trial gap, ends detached, so nothing leaks or ghosts on phones. */
+  function checkedSlide(btnIdx) {
+    const btns = document.querySelectorAll("button.pair-btn");
+    const tapped = btns[btnIdx];
+    if (tapped && !tapped.querySelector(".check-stamp")) {
+      const stamp = document.createElement("span");
+      stamp.className = "check-stamp";
+      stamp.textContent = "✓ " + T("stamp_checked");
+      tapped.appendChild(stamp);
+    }
+    btns.forEach((b, i) => b.classList.add(i === 0 ? "paper-out-left" : "paper-out-right"));
   }
 
   /* Investigation 2: text stamp (player's explicit choice — safe) */
@@ -353,8 +411,9 @@
     const el = (id) => document.getElementById(id);
     if (finalize) {
       // mark session as finished (live run only — the reload view must NOT re-fire
-      // this: it would overwrite finished_at and corrupt the play-time stat)
-      postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }).catch(() => {});
+      // this: it would overwrite finished_at and corrupt the play-time stat).
+      // AWAITED so the score fetch below can never race the finished_at write.
+      try { await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "finish", viewport_end: viewportNow() }); } catch {}
     }
     let pct = 0;
     try {
@@ -382,7 +441,7 @@
           <span class="dp-note">${fmt(T("dp_breakdown"), { c: correct, b: streakBonus })}</span>
         </div>
         <div class="dp-block time-block">
-          <span class="dp-value">${fmtDur(sc.duration_ms)}</span>
+          <span class="dp-value">${fmtDur(sc.gameplay_ms ?? sc.duration_ms)}</span>
           <span class="dp-label">${T("lbl_total_time")}</span>
         </div>
         <div class="rank-block">
@@ -577,10 +636,30 @@
     document.getElementById("c-no").onclick = () => finalize(0);
   }
 
+  /* LINE in-app browser hint: the game works in webviews, but external browsers
+     are smoother (share/download). Dismissible; offers link copy. */
+  function lineHint() {
+    if (!/Line\//i.test(navigator.userAgent) || document.getElementById("line-hint")) return;
+    const el = document.createElement("div");
+    el.id = "line-hint";
+    const txt = document.createElement("span");
+    txt.textContent = "⚠️ " + T("line_hint");
+    const copy = document.createElement("button");
+    copy.textContent = T("line_copy");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(location.href); copy.textContent = T("line_copied"); } catch {}
+    };
+    const x = document.createElement("button");
+    x.textContent = "✕"; x.className = "line-x";
+    x.onclick = () => el.remove();
+    el.append(txt, copy, x);
+    document.body.appendChild(el);
+  }
+
   /* ═══════════════════ STARTUP ═══════════════════ */
   async function startup() {
     await flushOutbox();
-    setupMuteToggle();
+    setupAudioToggles();
     const ctx = loadCtx();
     const last = loadLast();
     if (!ctx || !ctx.sid) {
@@ -621,13 +700,18 @@
         <button class="jspsych-btn jspsych-btn--secondary" id="again">${T("play_again")}</button>
       </div>
       <p style="margin-top:10px"><a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a></p></div>`);
-    root.querySelector("#again").onclick = () => { clearCtx(); location.reload(); };
+    root.querySelector("#again").onclick = () => {
+      clearCtx();
+      try { localStorage.removeItem(lastKey); } catch {}   // break the "already played" trap
+      location.reload();
+    };
     root.querySelector("#view-report").onclick = () => {
       // read-only re-render of the saved report (never re-fires finalize — that
       // would overwrite finished_at and corrupt the play-time stat)
       fullScreenCard(reportHTML());
       scrollTop();
       SoundFX.play("fanfare");
+      MusicFX.play("complete", { loop: false });
       fillReport(false);
     };
   }
@@ -664,7 +748,7 @@
         <p class="welcome-ready">${T("welcome_ready")}</p>
       </div>`,
       choices: [() => T("start_mission")],
-      on_load: () => { scrollTop(); SoundFX.play("whoosh"); },
+      on_load: () => { scrollTop(); SoundFX.play("whoosh"); MusicFX.play("bg"); lineHint(); },
     };
     const briefing = {
       type: jsPsychHtmlButtonResponse,
@@ -851,7 +935,7 @@
           </div>
         </div>`,
         choices: [() => T("practice_go")],
-        on_load: () => { scrollTop(); SoundFX.play("typewriter"); },
+        on_load: () => { scrollTop(); SoundFX.play("typewriter"); MusicFX.stop(); },  // music fades BEFORE the first trial (RT protection)
       });
       const pPair = plan.practice.find(x => x.pair).pair;
       const pSingle = plan.practice.find(x => x.single).single;
@@ -865,8 +949,7 @@
         on_load: () => { scrollTop(); },
         on_finish: (d) => {
           SoundFX.play("shutter");
-          const btn = document.querySelector(`[data-choice="${d.response}"]`);
-          faceFlash(btn);  // visual flash — no text, no correctness info
+          checkedSlide(d.response);
           const chosen = pPair.ai_side === "left" ? (d.response === 0 ? pPair.ai.id : pPair.real.id) : (d.response === 0 ? pPair.real.id : pPair.ai.id);
           saveTrial({ session_id: S.session, round: "practice", trial_index: 1, image_id: chosen, rt_ms: Math.round(d.rt) });
         },
@@ -946,8 +1029,7 @@
           if (S.quitRequest) return;
           r1Played++;
           SoundFX.play("shutter");
-          const btn = document.querySelector(`[data-choice="${d.response}"]`);
-          faceFlash(btn);  // gold pulse on selected face — no text, no correctness info
+          checkedSlide(d.response);   // ✓ CHECKED + paper slide — post-response, no correctness info
           const chosen = t.ai_side === "left"
             ? (d.response === 0 ? t.ai.id : t.real.id) : (d.response === 0 ? t.real.id : t.ai.id);
           saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) });
@@ -973,14 +1055,14 @@
           </div>
           <p>${T("inv1_done_p1")}</p>
           ${evidenceChips(4, T("evidence_collected"))}
-          ${SHOW_DP_MILESTONES ? `<div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>` : ""}
+          <div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>
           <p class="hint">${T("inv1_done_p2")}</p>
           <p class="enc-line">${T("enc_half")}</p>
         </div>`,
         choices: [() => T("next_case")],
         on_load: () => {
           scrollTop(); SoundFX.play("stamp"); confettiBurst(1400);
-          if (SHOW_DP_MILESTONES) (async () => {
+          (async () => {
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const r1 = (sc && sc.r1) || { correct: 0, streak_bonus: 0 };
@@ -1039,12 +1121,12 @@
           </div>
           <p>${T("case_closed_p")}</p>
           ${evidenceChips(8, T("evidence_collected"))}
-          ${SHOW_DP_MILESTONES ? `<div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>` : ""}
+          <div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>
         </div>`,
         choices: [() => T("case_closed_btn")],
         on_load: () => {
           scrollTop(); SoundFX.play("whoosh");
-          if (SHOW_DP_MILESTONES) (async () => {
+          (async () => {
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const c = (sc && sc.correct) || 0, sb = (sc && sc.streak_bonus) || 0;
@@ -1071,48 +1153,42 @@
       },
     });
 
-    // ── survey v2 (conditional: only if consented) ──
-    const opts = (arr) => [`<option value="">${T("select")}</option>`, ...arr.map((l, i) => `<option value="${i}">${l}</option>`)].join("");
-    const qs = (id, parent, text, arr) =>
-      `<p class="svq" data-q="${id}"${parent ? ` data-parent="${parent}" style="display:none"` : ""}>
-        <label>${text}<br><select name="${id}"${parent ? "" : " required"}>${opts(arr)}</select></label></p>`;
-    timeline.push({
+    // ── survey v3 (consented only): tappable option buttons — no dropdowns.
+    //    Follow-up frequency questions appear only when the parent = Yes.
+    //    Data mapping identical to v2 (f1..f8 on the session row). ──
+    const surveyAns = {};
+    const svNode = (id, qNum, optsKey, valFn, parent = null, isLast = false) => ({
       timeline: [{
-        type: jsPsychSurveyHtmlForm,
-        button_label: () => T("continue"),
-        html: () => `<div class="card"><h2>${T("survey_h")}</h2><p class="hint">${T("survey_sub")}</p>
-          ${qs("q1", "", T("q1"), T("opt_ever"))}${qs("q2", "q1", T("q2"), T("opt_freq5"))}
-          ${qs("q3", "", T("q3"), T("opt_ever"))}${qs("q4", "q3", T("q4"), T("opt_freq5"))}
-          ${qs("q5", "", T("q5"), T("opt_is"))}
-          ${qs("q6", "", T("q6"), T("opt_ever"))}${qs("q7", "q6", T("q7"), T("opt_freq5"))}
-          ${qs("q8", "", T("q8"), T("opt_fam5"))}</div>`,
-        on_load: () => {
-          scrollTop();
-          document.querySelectorAll("select[name^=q]").forEach((sel) => {
-            sel.addEventListener("change", () => {
-              const isYes = sel.value === "0";
-              document.querySelectorAll(`.svq[data-parent="${sel.name}"]`).forEach((row) => {
-                row.style.display = isYes ? "" : "none";
-                row.querySelector("select").required = isYes;
-                if (!isYes) row.querySelector("select").value = "";
-              });
-            });
-          });
-        },
-        on_finish: async (d) => {
-          const val = (id) => (d.response[id] === "" || d.response[id] === undefined ? null : Number(d.response[id]));
-          const yn = (v) => (v === null ? null : (v === 0 ? 1 : 0));
-          const fr = (v) => v;
-          const fam = (v) => (v === null ? null : v + 1);
-          const f = { f1: yn(val("q1")), f2: fr(val("q2")), f3: yn(val("q3")), f4: fr(val("q4")),
-                      f5: yn(val("q5")), f6: yn(val("q6")), f7: fr(val("q7")), f8: fam(val("q8")) };
-          try {
-            await postJSON(`${API}/finalize.php`, { session_id: S.session, action: "survey", ...f });
-          } catch {}
+        type: jsPsychHtmlButtonResponse,
+        stimulus: () => `<div class="card survey-card">
+          <div class="case-tag">${T("welcome_sub")}</div>
+          <h2>${T("survey_h")}</h2>
+          ${qNum ? `<div class="sv-progress">${fmt(T("survey_q_n"), { n: qNum })}</div>` : ""}
+          <p class="sv-q">${T(id)}</p>
+        </div>`,
+        choices: () => T(optsKey).map((label) => label),
+        button_html: (label) => `<button class="jspsych-btn sv-btn">${label}</button>`,
+        on_load: scrollTop,
+        on_finish: (d) => {
+          surveyAns[id] = valFn(d.response);
+          if (isLast) {
+            postJSON(`${API}/finalize.php`, { session_id: S.session, action: "survey",
+              f1: surveyAns.q1 ?? null, f2: surveyAns.q2 ?? null, f3: surveyAns.q3 ?? null,
+              f4: surveyAns.q4 ?? null, f5: surveyAns.q5 ?? null, f6: surveyAns.q6 ?? null,
+              f7: surveyAns.q7 ?? null, f8: surveyAns.q8 ?? null }).catch(() => {});
+          }
         },
       }],
-      conditional_function: () => S.consentVal === 1,
+      conditional_function: () => S.consentVal === 1 && (!parent || surveyAns[parent] === 1),
     });
+    timeline.push(svNode("q1", 1, "opt_ever", (i) => (i === 0 ? 1 : 0)));
+    timeline.push(svNode("q2", null, "opt_freq5", (i) => i, "q1"));
+    timeline.push(svNode("q3", 2, "opt_ever", (i) => (i === 0 ? 1 : 0)));
+    timeline.push(svNode("q4", null, "opt_freq5", (i) => i, "q3"));
+    timeline.push(svNode("q5", 3, "opt_is", (i) => (i === 0 ? 1 : 0)));
+    timeline.push(svNode("q6", 4, "opt_ever", (i) => (i === 0 ? 1 : 0)));
+    timeline.push(svNode("q7", null, "opt_freq5", (i) => i, "q6"));
+    timeline.push(svNode("q8", 5, "opt_fam5", (i) => i + 1, null, true));
 
     // ── prize ── (before score card — score card is the final reward)
     timeline.push({
@@ -1156,6 +1232,7 @@
       on_load: async () => {
         scrollTop();
         SoundFX.play("fanfare");
+        MusicFX.play("complete", { loop: false });
         await fillReport(true);
       },
       on_finish: async () => {

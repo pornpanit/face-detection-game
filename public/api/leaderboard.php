@@ -35,7 +35,7 @@ try {
          GROUP BY e.session_id, e.alias, b.bonus, b.best
          HAVING COUNT(t.id) >= 30
          ORDER BY dp DESC, COALESCE(b.best, 0) DESC, percent DESC, MAX(t.created_at) ASC
-         LIMIT 20")->fetchAll();
+         LIMIT 200")->fetchAll();
     $meta = $db->query(
         "SELECT COUNT(*) AS total,
                 SUM(CASE WHEN created_at >= CURRENT_DATE THEN 1 ELSE 0 END) AS today,

@@ -52,16 +52,29 @@ try {
         $highest = max($highest, $rh); $bonus += $rb;
     }
 
-    // total play time (session wall-clock), for the simplified report screen
+    // total play time: WALL-CLOCK (signup→finish) and GAMEPLAY (first scored trial →
+    // last scored trial + its RT — excludes signup, briefing, survey, prize screens)
     $d = $db->prepare("SELECT EXTRACT(EPOCH FROM (finished_at - created_at)) AS secs
                        FROM sessions WHERE session_id = ?");
     $d->execute([$sid]);
     $secs = $d->fetchColumn();
+    $g = $db->prepare("SELECT EXTRACT(EPOCH FROM (MAX(created_at) - MIN(created_at))) AS span
+                       FROM trials WHERE session_id = ? AND round IN ('1','2')");
+    $g->execute([$sid]);
+    $span = $g->fetchColumn();
+    $lastRt = 0;
+    if ($span !== null && $span !== false) {
+        $lr = $db->prepare("SELECT rt_ms FROM trials WHERE session_id = ? AND round IN ('1','2')
+                            ORDER BY created_at DESC LIMIT 1");
+        $lr->execute([$sid]);
+        $lastRt = (int) $lr->fetchColumn();
+    }
     json_out(['ok' => true,
               'total'  => (int) $r['total'],
               'correct' => (int) $r['correct'],
               'avg_rt_ms' => (int) round((float) $r['avg_rt']),
               'duration_ms' => ($secs === null || $secs === false) ? null : (int) round(((float) $secs) * 1000),
+              'gameplay_ms' => ($span === null || $span === false) ? null : (int) round(((float) $span) * 1000) + $lastRt,
               'highest_streak' => $highest,
               'streak_bonus' => $bonus,
               'r1' => $round['1'], 'r2' => $round['2']]);

@@ -62,6 +62,8 @@
     .row .alias { flex: 1; font-weight: 700; word-break: break-word; }
     .row .dp { font-family: var(--num); color: var(--gold); font-size: 1.1rem; }
     .row .dp small { color: var(--muted); font-size: .68em; }
+    .board-count { text-align: center; color: var(--muted); font-size: .74rem; padding: 10px 0 4px; }
+    .board { max-height: none; }
     .empty { color: var(--muted); text-align: center; padding: 30px 10px; }
 
     .foot { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
@@ -91,7 +93,7 @@
     </div>
   </div>
 
-  <script src="strings.js?v=17"></script>
+  <script src="strings.js?v=19"></script>
   <script>
     window.GAME_LANG = new URLSearchParams(location.search).get("lang") === "th" ? "th" : "en";
     const L = (en, th) => GAME_LANG === "th" ? th : en;
@@ -122,15 +124,21 @@
                <div class="dp">${(x.dp ?? 0).toLocaleString()}</div>
                <div class="pct">${x.percent}% ${L("spotted", "จับได้")}</div>
              </div>`).join("");
-          const rest = r.board.slice(3, 10);
+          const rest = r.board.slice(3);           // show ALL ranks (4..N)
           board.innerHTML = rest.length
             ? rest.map((x, i) =>
-                `<div class="row ${x.alias === myAlias ? "me" : ""}">
+                `<div class="row ${x.alias === myAlias ? "me" : ""}" data-alias="${x.alias}">
                    <span class="rank">#${i + 4}</span>
                    <span class="alias">${x.alias}</span>
                    <span class="dp">${(x.dp ?? 0).toLocaleString()} <small>(${x.percent}%)</small></span>
                  </div>`).join("")
             : "";
+          const cnt = document.createElement("div");
+          cnt.className = "board-count";
+          cnt.textContent = L(r.board.length + " detectives on the board", "นักสืบบนบอร์ด " + r.board.length + " คน");
+          board.appendChild(cnt);
+          const mine = board.querySelector(".row.me");
+          if (mine) setTimeout(() => mine.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
         } else {
           pod.innerHTML = "";
           board.innerHTML = `<div class="empty">${L("No detectives yet — be the first!", "ยังไม่มีนักสืบ — เป็นคนแรกเลย!")}</div>`;

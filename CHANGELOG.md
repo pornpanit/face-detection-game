@@ -4,6 +4,53 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-04 — Session 22: music engine + dual audio toggles, button survey, gameplay time, show-all board, TH copy
+
+### Music engine (files pending — no-ops until provided)
+- MusicFX engine + separate **Music On/Off** and **SFX On/Off** toggles (stacked
+  bottom-left, persisted separately). Planned flow wired in: bg loop at welcome,
+  continues through briefing, **fades out before the first trial** (RT protection),
+  completion soundtrack at the final report (+ VIEW REPORT replay).
+  Drop `public/assets/music/background.mp3` + `complete.mp3` — engine picks them up
+  automatically; missing files are silent no-ops.
+
+### Survey → tappable buttons (dropdowns removed)
+- 8 questions as one-question-per-screen big tappable option cards (TH/EN), auto-
+  advance, frequency follow-ups appear only after "เคย/ใช่" (conditional nodes),
+  progress "คำถาม n/8", data mapping unchanged (f1..f8, server validation intact).
+
+### Time fixes
+- **Race FIXED**: report now awaits finalize `finish` before reading score — total
+  time can no longer arrive as "—" (was timing luck, incl. the two-players case).
+- **New gameplay_ms**: first→last scored trial (+ last RT) = pure play time
+  excluding signup/briefing/survey/prize. Report now shows this as เวลาที่ใช้เล่น/Play time.
+
+### Bug fix: play-again trap
+- PLAY AGAIN now also clears `aidtect_last` — previously reloading landed on
+  "คดีปิดแล้ว" again in a loop (introduced with the reload-report feature).
+
+### Leaderboard: show ALL
+- API limit 20→200; leaderboard page lists every rank (#4..N) with total count,
+  your row highlighted + auto-scrolled into view. live board stays top-5.
+
+### Investigation 1 selection effect (owner request)
+- Gold pulse replaced by **✓ ตรวจสอบแล้ว/CHECKED stamp** slamming onto the tapped
+  face + both cards sliding away like paper (post-response, inside the gap).
+
+### Thai copy (owner review) + layout
+- เลือกรูปที่สร้างโดย AI (briefing + case 1) · ปัญญาประดิษฐ์→AI (welcome, q5, q8) ·
+  ความสังเกต→การสังเกต · removed ไม่มีรหัสนักศึกษา (consent) · removed trailing
+  sentence in quit dialog · removed debrief line from quit thanks card.
+- Thai labels: letter-spacing removed (caused ugly wraps on phones), headers
+  wrap-balanced.
+
+### Also
+- DP tiles returned to Inv-01 Completed + CASE CLOSED screens (end-of-round score
+  reveal; still nothing during trials).
+- LINE in-app browser hint banner (dismissable, copy-link) on welcome.
+- QR regenerated for the ngrok static URL (assets/qr.png).
+- Verified: syntax clean, e2e 9/9, gameplay/race probes pass, pages 200 (v19).
+
 ## 2026-11-04 — Session 21: DP display trimmed to report-only, 50%-only toast, save-page-as-image, tie-break
 
 ### DP display (owner decisions)
