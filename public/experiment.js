@@ -25,6 +25,8 @@
       // full-viewport trial layout ONLY on stimulus trials — switched once per
       // screen type so the header/progress chrome never shifts between trials
       trialMode(!!(trial && trial.stim));
+      // music keeps playing during trials, but ducks down (RT-friendlier)
+      MusicFX.duck(!!(trial && trial.stim));
     },
   });
 
@@ -218,6 +220,16 @@
       const fade = () => { const p = Math.min(1, (performance.now() - t0) / fadeMs);
         a.volume = v0 * (1 - p);
         if (p < 1) requestAnimationFrame(fade); else { a.pause(); a.currentTime = 0; } };
+      fade();
+    },
+    /* duck = lower volume while a stimulus trial is on screen (music keeps playing,
+       quietly); unduck = restore on menus/transition screens */
+    duck(on) {
+      const a = this.current; if (!a) return;
+      const target = on ? this.vol * 0.6 : this.vol;   // ~0.21 during trials, 0.35 otherwise
+      const v0 = a.volume, t0 = performance.now(), ms = 700;
+      const fade = () => { const p = Math.min(1, (performance.now() - t0) / ms);
+        a.volume = v0 + (target - v0) * p; if (p < 1) requestAnimationFrame(fade); };
       fade();
     },
     setOn(v) {
@@ -521,7 +533,7 @@
   }
   /* decorative PNG art (assets/gfx) — preloaded with the stimulus set */
   const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
-  const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png", "board.png"];
+  const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png"];
 
   /* static trial header: case tag + DP chip + evidence counter + instant progress bar
      (no animation inside the RT window — width is set inline at trial start, CSS adds no
@@ -616,7 +628,6 @@
     const thanksAndGo = () => {
       gameRoot.innerHTML = `<div class="jspsych-content"><div class="card" style="text-align:center">
         <h2>🕵️ ${T("quit_thanks")}</h2>
-        <p class="hint" style="font-size:.85rem">${T("debrief_1")}</p>
         <p class="hint">${T("going_board")}</p>
         </div></div>`;
       scrollTop();
@@ -775,7 +786,7 @@
           <div class="dp-rules-h">${T("dp_rules_h")}</div>
           <ul>
             <li><b>+100</b><span>${T("dp_rules_1")}</span></li>
-            <li><b>+50</b><span>${T("dp_rules_2")}</span></li>
+            <li><b>+10</b><span>${T("dp_rules_2")}</span></li>
             <li><b>+200</b><span>${T("dp_rules_3")}</span></li>
             <li><b>+300</b><span>${T("dp_rules_4")}</span></li>
           </ul>
@@ -935,7 +946,7 @@
           </div>
         </div>`,
         choices: [() => T("practice_go")],
-        on_load: () => { scrollTop(); SoundFX.play("typewriter"); MusicFX.stop(); },  // music fades BEFORE the first trial (RT protection)
+        on_load: () => { scrollTop(); SoundFX.play("typewriter"); },  // music continues (auto-ducks on trials)
       });
       const pPair = plan.practice.find(x => x.pair).pair;
       const pSingle = plan.practice.find(x => x.single).single;
@@ -1055,7 +1066,7 @@
           </div>
           <p>${T("inv1_done_p1")}</p>
           ${evidenceChips(4, T("evidence_collected"))}
-          <div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>
+          <div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
           <p class="hint">${T("inv1_done_p2")}</p>
           <p class="enc-line">${T("enc_half")}</p>
         </div>`,
@@ -1121,7 +1132,7 @@
           </div>
           <p>${T("case_closed_p")}</p>
           ${evidenceChips(8, T("evidence_collected"))}
-          <div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_dp")}</span></div>
+          <div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
         </div>`,
         choices: [() => T("case_closed_btn")],
         on_load: () => {
@@ -1129,8 +1140,8 @@
           (async () => {
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
-              const c = (sc && sc.correct) || 0, sb = (sc && sc.streak_bonus) || 0;
-              S.dpDisplay = c * 100 + 700 + sb;   // full total
+              const r2 = (sc && sc.r2) || { correct: 0, streak_bonus: 0 };
+              S.dpDisplay = r2.correct * 100 + r2.streak_bonus + 200;   // THIS ROUND only
               const v = document.querySelector("#ms2-dp .dp-value");
               if (v) v.textContent = S.dpDisplay.toLocaleString();
             } catch {}

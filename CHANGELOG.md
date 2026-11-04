@@ -4,7 +4,46 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
-## 2026-11-04 — Session 22: music engine + dual audio toggles, button survey, gameplay time, show-all board, TH copy
+## 2026-11-04 13:17 — Session 23: streak formula v2, round-DP screens, music during play, repo cleanup
+
+### Scoring
+- **Streak bonus v2**: +10 for every consecutive correct, +30 when a run reaches 3,
+  +30 more at 5 (run of L → 10(L−1)+30[L≥3]+30[L≥5]; max +460). Applied in
+  score.php AND leaderboard.php (islands) — board/report stay in sync.
+  Probe: runs {3,6}→160, run of 9→140, board DP == report DP.
+- Briefing rules + report breakdown updated; end-of-round screens now show
+  **คะแนนคดีนี้ / THIS CASE** (per-investigation subtotal, not the running total).
+
+### Feel
+- Inv-1 pair gap widened (clamp 24–56px).
+- Music now plays THROUGH the investigations (owner decision, supersedes the
+  fade-out spec): volume ducks to ~60% while a stimulus trial is on screen,
+  restores on transition screens. Note for methods: music-present condition.
+
+### Cleanup (grep-verified; git history keeps everything)
+- Deleted: unused jsPsych plugins (image-button-response, instructions) + their
+  tags; contact.html, tv.html; gfx board/shoe-prints; 52 dead string keys ×2
+  languages (incl. debrief_* — the quit-card debrief line was actually still
+  rendering and is now removed as requested); dead CSS (~1.4KB); 13 deprecated
+  scripts + __pycache__; PROJECT_REPORT.md + docs/EVENT_PARALLEL_WEB_PLAN.md.
+- Workspace: 153MB original media + font sources archived to
+  /home/lab/face-detection/backups/media-sources/. RUNBOOK updated.
+- CHANGELOG: exact git timestamps added to all session headers; pool v2→v4
+  entry recorded (22,968 images / 9 models).
+
+### Verified
+- node --check + php -l clean; e2e 9/9; pages 200 (assets v20); scoring probes pass.
+
+---
+
+## 2026-11-04 13:01 — Session 22b: music files added (background 80s loop, completion 29.7s, booth 240s)
+
+- Sources (51MB/103MB/0.7MB originals) trimmed + re-encoded via ffmpeg to
+  background.mp3 (1.3MB), complete.mp3 (477KB), board.mp3 (3.4MB).
+- live.html booth sound toggle plays the ambient board loop; MUSIC_CREDITS.txt
+  records sources + license reminder.
+
+## 2026-11-04 12:49 — Session 22: music engine + dual audio toggles, button survey, gameplay time, show-all board, TH copy
 
 ### Music engine (files pending — no-ops until provided)
 - MusicFX engine + separate **Music On/Off** and **SFX On/Off** toggles (stacked
@@ -51,7 +90,7 @@ Every change to the system, newest first. Dates are when the work was done.
 - QR regenerated for the ngrok static URL (assets/qr.png).
 - Verified: syntax clean, e2e 9/9, gameplay/race probes pass, pages 200 (v19).
 
-## 2026-11-04 — Session 21: DP display trimmed to report-only, 50%-only toast, save-page-as-image, tie-break
+## 2026-11-04 00:42 — Session 21: DP display trimmed to report-only, 50%-only toast, save-page-as-image, tie-break
 
 ### DP display (owner decisions)
 - **DP removed during gameplay** (SHOW_DP_MILESTONES=false): no DP chip in trial
@@ -86,7 +125,7 @@ Every change to the system, newest first. Dates are when the work was done.
 - node --check + php -l clean; tie-break probe (equal DP → streak-6 outranks
   scattered) passed then cleaned up; e2e 9/9; all pages 200 (assets v18).
 
-## 2026-11-04 — Session 20: streak system, progress achievements, DP display, quit-flow fixes, percent bug fix
+## 2026-11-04 00:25 — Session 20: streak system, progress achievements, DP display, quit-flow fixes, percent bug fix
 
 ### Streak system (server-side only — correctness still never reaches the client)
 - **score.php streak engine**: walks stored trials per investigation; a streak =
@@ -147,7 +186,7 @@ Every change to the system, newest first. Dates are when the work was done.
 - node --check + php -l clean; e2e 9/9; all pages 200 (assets v17); probes cleaned
   up after testing.
 
-## 2026-11-03 — Session 19c: polish pass (copy, layout stability, simplified report, live/leaderboard, admin analytics fixes)
+## 2026-11-03 23:43 — Session 19c: polish pass (copy, layout stability, simplified report, live/leaderboard, admin analytics fixes)
 
 ### Copy (TH) per owner review
 - gender option → เพศทางเลือก · ปีเกิด (auto-convert note removed) · ชื่อรหัส → ชื่อผู้เล่น
@@ -212,7 +251,7 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
-## 2026-11-03 — Session 19b: Thai font fix, desktop layout widening, PNG art pass
+## 2026-11-03 22:30 — Session 19b: Thai font fix, desktop layout widening, PNG art pass
 
 ### Thai display font fixed (user-reported missing text)
 - **Root cause**: FH Farmhouse DEMO's ่/้ (mai ek / mai tho) tone-mark glyphs are EMPTY —
@@ -244,7 +283,13 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
-## 2026-11-03 — Session 19: DIU detective story, gamification & UI/UX (spec: Story/Gamification v1)
+## 2026-11-03 19:45 → 2026-11-04 12:07 — Pool v2 → v4 (dataset builds, owner)
+
+- v2 (11-03 19:45): diffusion full-set top-up — 7,006 images (F-diffusion 154→1,128).
+- v3 (11-03 20:00): GAN expansion → 13,960 images.
+- v4 (11-04 12:07): FINAL — all 9 models, 22,968 images; RUNBOOK numbers updated (12:14).
+
+## 2026-11-03 20:42 — Session 19: DIU detective story, gamification & UI/UX (spec: Story/Gamification v1)
 
 ### Story structure (Phase 1)
 - New **Welcome screen** (DIU emblem SVG, story, START MISSION) + **Mission Briefing**
@@ -294,7 +339,7 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
-## 2026-11-03 — Session 18: Postgres migration + model-aware pool + local hosting (lab PC)
+## 2026-11-03 15:44–17:55 — Session 18: Postgres migration + model-aware pool + local hosting (lab PC)
 
 ### Migration — Azure/MySQL → lab PC (Ubuntu 26.04) + PostgreSQL 18
 - **Full stack on the lab PC**: nginx (80/8090) -> php8.5-fpm -> PostgreSQL 18

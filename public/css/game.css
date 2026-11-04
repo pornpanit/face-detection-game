@@ -280,7 +280,7 @@ body.trial-mode .q-line { animation: none; }  /* question is static once the tri
 /* 2AFC pair */
 #jspsych-html-button-response-stripe {
   display: flex; justify-content: center; align-items: stretch;
-  gap: clamp(16px, 4vw, 36px); margin: 14px 0 20px; padding: 0;
+  gap: clamp(24px, 6vw, 56px); margin: 14px 0 20px; padding: 0;
 }
 .jspsych-html-button-response-button { margin: 0 !important; padding: 0 !important; }
 button.pair-btn {
@@ -322,10 +322,6 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
   to { transform: translateX(70%) rotate(4deg); opacity: 0; }
 }
 
-.progress-line {
-  font-family: var(--terminal-font); font-size: .75rem; color: var(--muted);
-  margin-top: 4px; letter-spacing: .08em;
-}
 
 /* entrance animation (non-trial screens only) */
 @keyframes fade-slide-in {
@@ -373,8 +369,7 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
 }
 #stamp-overlay.stamp-ai { color: var(--danger); text-shadow: 0 0 30px rgba(232, 83, 74, .6); }
 #stamp-overlay.stamp-real { color: var(--good); text-shadow: 0 0 30px rgba(69, 196, 134, .6); }
-#stamp-overlay.stamp-filed { color: var(--accent); text-shadow: 0 0 30px rgba(77, 163, 255, .6); }
-
+#stamp-overlay
 @keyframes stamp-slam {
   0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(3); }
   60% { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(.9); }
@@ -413,16 +408,6 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
   margin: 18px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
   text-wrap: balance;
 }
-.report-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  gap: 8px; text-align: center;
-}
-.stat-tile {
-  background: var(--surface2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 8px; display: flex; flex-direction: column; gap: 2px;
-}
-.stat-tile b { font-size: 1.18rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-.stat-tile span { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 
 .dp-rank { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 6px; }
 .streak-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 8px; }
@@ -517,12 +502,6 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
 }
 
 /* ═══════════ SCORE CARD ═══════════ */
-#score-card-wrap { margin: 16px auto 4px; max-width: 340px; position: relative; z-index: 1; }
-#score-card-canvas {
-  width: 100%; height: auto; border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0,0,0,.5), 0 0 30px rgba(77,163,255,.12);
-  display: block;
-}
 .card-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 
 /* ═══════════ AUDIO TOGGLES (music + SFX separate) ═══════════ */
@@ -587,12 +566,6 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---- leaderboard ---- */
-.leaderboard { text-align: left; margin: 10px 0; }
-.leaderboard table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-.leaderboard td, .leaderboard th { padding: 7px 8px; border-bottom: 1px solid var(--line); }
-.leaderboard th { color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
-.leaderboard .me { background: rgba(77, 163, 255, .08); font-weight: 700; }
 a.plain { color: var(--accent); text-decoration: none; }
 a.plain:hover { text-decoration: underline; }
 

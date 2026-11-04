@@ -62,8 +62,11 @@ sudo -u postgres pg_dump -Fc -d facedetect -f /home/lab/face-detection/backups/m
 sudo -u postgres pg_restore -d facedetect --clean /home/lab/face-detection/backups/<file>.dump
 ```
 
-Note: `scripts/local_sanity.py` and `scripts/export_research.py` still contain Windows-only
-MariaDB cleanup/export code — the web exports above replace them. `e2e_session7.py` was adapted (psql).
+Note: deprecated Windows-only scripts (local_sanity, export_research, prod_*, make_deploy_zip,
+make_schema_prod, jsdom_trial_test, show_wwwroot, verify_plans, check_frontend, validate_reports)
+were REMOVED in Session 23 — git history keeps them. e2e_session7.py is the live test.
+Original media sources (music/fonts/images) archived at
+`/home/lab/face-detection/backups/media-sources/`.
 
 ## Event-day checklist (from the project's own docs)
 

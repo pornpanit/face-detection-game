@@ -30,7 +30,8 @@ try {
     /* ── Streak engine (server-side; the client never sees correctness) ──
        Walk trials in order within each investigation; a streak = consecutive
        correct answers, resets on a miss AND when a new investigation starts.
-       Bonus: +50 DP for every full 3-in-a-row inside a run (3→50, 6→100, 9→150). */
+       Bonus (v2): +10 for every consecutive correct inside a run, +30 when a
+       run reaches 3, +30 more when it reaches 5.  run(L) = 10*(L-1) +30*[L≥3] +30*[L≥5] */
     $walk = $db->prepare("SELECT round, correct FROM trials
                           WHERE session_id = ? AND round IN ('1','2')
                           ORDER BY round, trial_index");
@@ -46,7 +47,10 @@ try {
     $highest = 0; $bonus = 0;
     foreach (['1', '2'] as $rk) {
         $rh = 0; $rb = 0;
-        foreach ($runsByRound[$rk] as $len) { $rh = max($rh, $len); $rb += 50 * intdiv($len, 3); }
+        foreach ($runsByRound[$rk] as $len) {
+            $rh = max($rh, $len);
+            $rb += 10 * max(0, $len - 1) + ($len >= 3 ? 30 : 0) + ($len >= 5 ? 30 : 0);
+        }
         $round[$rk]['highest_streak'] = $rh;
         $round[$rk]['streak_bonus'] = $rb;
         $highest = max($highest, $rh); $bonus += $rb;

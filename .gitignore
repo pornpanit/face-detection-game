@@ -21,3 +21,4 @@ data/raw/
 data/pipeline/candidates_*.csv
 data/pipeline/processed_report_*.csv
 dataset_extract/
+__pycache__/

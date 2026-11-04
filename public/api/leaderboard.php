@@ -24,7 +24,12 @@ try {
             ) x WHERE correct = 1
             GROUP BY session_id, round, isl
          ), bonuses AS (
-            SELECT session_id, SUM(50 * (len / 3)) AS bonus, MAX(len) AS best FROM islands GROUP BY session_id
+            SELECT session_id,
+                   SUM(10 * GREATEST(len - 1, 0)
+                       + CASE WHEN len >= 3 THEN 30 ELSE 0 END
+                       + CASE WHEN len >= 5 THEN 30 ELSE 0 END) AS bonus,
+                   MAX(len) AS best
+            FROM islands GROUP BY session_id
          )
          SELECT e.alias AS alias,
                 ROUND(100.0 * SUM(t.correct) / COUNT(t.id)) AS percent,
