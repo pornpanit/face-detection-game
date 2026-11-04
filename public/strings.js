@@ -133,6 +133,7 @@ const STRINGS = {
     /* ── Streak / milestone / report-replay (spec: streak & achievements) ── */
     dp_chip: "DP",
     streak_highest: "HIGHEST STREAK",
+    streak_value: "{n} in a row",
     streak_bonus_lbl: "STREAK BONUS",
     dp_breakdown: "{c} correct × 100 · +700 mission · +{b} streak",
     ach50: "HALFWAY DETECTIVE",
@@ -153,6 +154,9 @@ const STRINGS = {
     /* ── checked stamp / survey buttons / LINE hint / board count ── */
     stamp_checked: "CHECKED",
     streak_toast: "STREAK {n}!",
+    scan_to_play: "SCAN TO PLAY",
+    key_hint: "Keyboard: ← / → to answer",
+    story_acc: "ACCURACY",
     survey_q_n: "Question {n} / 8",
     line_hint: "For the best experience, open in Chrome or Safari",
     line_copy: "Copy link",
@@ -291,6 +295,7 @@ const STRINGS = {
     /* ── ระบบสตรีก / ความสำเร็จระหว่างทาง / เรียกดูรายงานซ้ำ ── */
     dp_chip: "DP",
     streak_highest: "จำนวนคำตอบถูกต่อเนื่องสูงสุด",
+    streak_value: "ตอบถูกต่อเนื่อง {n} ครั้ง",
     streak_bonus_lbl: "คะแนนโบนัสจากการตอบถูกต่อเนื่อง",
     dp_breakdown: "ตอบถูก {c} ข้อ × 100 · โบนัสภารกิจ 700 · โบนัสสตรีก {b}",
     ach50: "นักสืบครึ่งทาง",
@@ -311,6 +316,9 @@ const STRINGS = {
     /* ── ตรางาม / ปุ่มแบบสอบถาม / แบนเนอร์ LINE / จำนวนบนบอร์ด ── */
     stamp_checked: "ตรวจสอบแล้ว",
     streak_toast: "ตอบถูกต่อเนื่อง {n} ครั้ง!",
+    scan_to_play: "สแกนเพื่อเล่น",
+    key_hint: "คีย์บอร์ด: กด ← หรือ → เพื่อตอบ",
+    story_acc: "ความแม่นยำ",
     survey_q_n: "คำถาม {n} / 8",
     line_hint: "เปิดใน Chrome หรือ Safari เพื่อประสบการณ์ที่ดีที่สุด",
     line_copy: "คัดลอกลิงก์",

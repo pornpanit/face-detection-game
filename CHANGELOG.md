@@ -4,6 +4,43 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-04 15:0X — Session 24: audio hardening, IG-story save, looping report music, keyboard controls
+
+### Audio reliability (user-reported: dropped SFX, no game music, report sting cut short)
+- 🎵/🔊 toggles HIDDEN during stimulus trials (stray-thumb muting was the likely
+  root cause; they persist in localStorage, so one accidental tap killed audio
+  for the rest of the session and beyond).
+- First-tap audio unlock (mobile autoplay rules); play() retries via an
+  ensure()-heartbeat on every screen change instead of silently dying when
+  blocked; removed the fragile pre-load currentTime reset; failures log to console.
+- SFX: WebAudio context is resumed BEFORE scheduling each sound (the suspension
+  race that dropped shutter sounds on phones).
+- Complete soundtrack now LOOPS on the report screen (and VIEW REPORT replays).
+
+### Save/share = Instagram Story format
+- บันทึกรูป/แชร์ now composes a dedicated 1080×1920 story card from the live
+  report data (emblem, CASE CLOSED stamp, alias, %, DP, rank, streak, achievement
+  medallions, QR สแกนเพื่อเล่น, date) via an off-screen html2canvas render.
+  On-screen report unchanged. (Replaces the page-snapshot approach.)
+
+### Keyboard controls (computers only)
+- Trials: ← / < answers left, → / > answers right — the handler clicks the same
+  button a mouse would, so recording/RT are identical. Enter continues on
+  single-button screens only (consent/quit/report are multi-button → ignored).
+- "⌨ คีย์บอร์ด: กด ← หรือ → เพื่อตอบ" hint shown only when device = computer.
+  Methods note: input modality is captured by the device_type covariate.
+
+### On-screen report
+- QR block (white pad) under the achievements + report-links class.
+
+### Cleanup (owner-approved; kept data/processed 6.6GB + pre-filter backup 2.8GB)
+- data/pipeline (48 v1-era intermediates incl. duplicate manifest + debug probes)
+  removed from git and gitignored; old MySQL config/schema.sql removed from tree;
+  outer dataset_extract/ + Downloads font copies deleted; ngrok.log truncated.
+
+### Verified
+- node --check + e2e 9/9; pages 200 (assets v23); mp3 range-streaming confirmed.
+
 ## 2026-11-04 13:44 — Session 23b: streak-milestone celebrations + full docs refresh
 
 ### Streak celebrations (Q1=A: big bonuses only)
