@@ -41,13 +41,17 @@ TARS = {
     "sd3":  "/home/lab/Desktop/dataset/PreSocial_Fake_StableDiffusion3.tar.gz",
     "sdxl": "/home/lab/Desktop/dataset/PreSocial_Fake_StableDiffusionXL.tar.gz",
     "flux": "/home/lab/Desktop/dataset/PreSocial_Fake_FLUX.1.tar.gz",
+    "sg2":  "/home/lab/Desktop/dataset/PreSocial_Fake_StyleGAN2.tar.gz",
+    "ffhq": "/home/lab/Desktop/dataset/PreSocial_Real_FFHQ.tar.gz",
 }
 MODEL_SOURCE = {"sg1": "gan", "sg2": "gan", "sg3": "gan",
                 "sd15": "diffusion", "sd21": "diffusion", "sd3": "diffusion",
                 "sdxl": "diffusion", "flux": "diffusion", "ffhq": "real"}
 # per (model, gender) pool targets; availability caps below target when a cell is exhausted
 TARGETS = {("sg1", "Male"): 2000, ("sg1", "Female"): 2000,
+           ("sg2", "Male"): 2000, ("sg2", "Female"): 2000,
            ("sg3", "Male"): 2000, ("sg3", "Female"): 2000,
+           ("ffhq", "Male"): 2500, ("ffhq", "Female"): 2500,
            ("sd15", "Male"): 600, ("sd21", "Male"): 600, ("sd3", "Male"): 600,
            ("sdxl", "Male"): 600, ("flux", "Male"): 600,
            ("sd15", "Female"): 270, ("sd21", "Female"): 270, ("sd3", "Female"): 270,
@@ -61,8 +65,9 @@ def cmd_sample(model: str, count: int):
     dest.mkdir(parents=True, exist_ok=True)
     print(f"[{model}] extracting {TARS[model]} ...", flush=True)
     subprocess.run(["tar", "-I", "pigz", "-xf", TARS[model], "-C", str(dest)], check=True)
-    fake_root = dest / "PreSocial" / "Fake"
-    model_dir = next(d for d in sorted(fake_root.iterdir()) if d.is_dir())
+    social = dest / "PreSocial"
+    model_dir = next(d for rf in sorted(social.iterdir()) if rf.is_dir()
+                     for d in sorted(rf.iterdir()) if d.is_dir())
     faces = model_dir / "faces"
     scan_dir = faces if faces.is_dir() else model_dir  # StyleGAN tars: psi subdirs, no faces/
     print(f"[model] scanning {scan_dir}", flush=True)
