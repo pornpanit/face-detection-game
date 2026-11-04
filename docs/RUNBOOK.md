@@ -69,7 +69,7 @@ MariaDB cleanup/export code — the web exports above replace them. `e2e_session
 
 1. Admin → "🧪 Hide all existing sessions" (hides test plays)
 2. Replays are allowed — filter `is_replay` in analysis exports
-3. Event Pool: 13,960 images (real 2,000 · sg1 4,000 · sg3 4,000 · diffusion 3,928 — Female diffusion is 100% of dataset availability)
+3. Event Pool: 22,968 images — ALL 9 MODELS (real/ffhq 7,000 · sg1 2,000 · sg2 2,000 · sg3 2,000 · diffusion 3,928+1,000). First ~85 players: 100% fresh faces; real faces support ~291. Female diffusion (flux 102, sd3 142…) is 100% of dataset availability — cannot grow.
 QR codes: `/home/lab/face-detection/make_qr.py [primary_url]` → `qr/qr_primary.png` (print BIG,
    same morning — quick-tunnel URL changes on restart) + `qr/qr_backup.png` (ngrok domain, print small)
 4. Ubuntu will NOT auto-reboot for updates (protects the quick-tunnel URL); apply updates manually when convenient
