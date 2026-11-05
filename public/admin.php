@@ -219,7 +219,12 @@ try {
     $prizeRows = $pdb->query("SELECT alias, contact, created_at FROM prize_contacts ORDER BY created_at DESC LIMIT 50")->fetchAll();
 } catch (PDOException $e) { $prizeErr = 'prize database unavailable'; }
 
-/* ═══ RECENT SESSIONS ═══ */
+/* ═══ RECENT SESSIONS (paginated) ═══ */
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 20;
+$offset = ($page - 1) * $perPage;
+$totalSessions = (int) $db->query("SELECT COUNT(*) FROM sessions")->fetchColumn();
+$totalPages = max(1, (int) ceil($totalSessions / $perPage));
 $recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s.consent, s.completed, s.is_test,
     s.created_at, s.finished_at,
     ROUND(COALESCE(EXTRACT(EPOCH FROM (s.finished_at - s.created_at)), 0) / 60, 1) as play_min,
@@ -228,7 +233,7 @@ $recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s
     ROUND(100.0*SUM(CASE WHEN t.round='1' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='1' THEN 1 END),0),1) acc_r1,
     ROUND(100.0*SUM(CASE WHEN t.round='2' THEN t.correct END)/NULLIF(COUNT(CASE WHEN t.round='2' THEN 1 END),0),1) acc_r2
     FROM sessions s LEFT JOIN trials t ON t.session_id=s.session_id AND t.round IN ('1','2')
-    GROUP BY s.session_id ORDER BY s.created_at DESC LIMIT 20");
+    GROUP BY s.session_id ORDER BY s.created_at DESC LIMIT $perPage OFFSET $offset");
 
 /* ═══ HELPERS ═══ */
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
@@ -618,7 +623,7 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 </div>
 
 <!-- ═══ SESSIONS ═══ -->
-<h2 class="sec">Sessions <span class="tag">(newest 20 · 🧪 = hidden from public)</span></h2>
+<h2 class="sec">Sessions <span class="tag">(page <?= $page ?> of <?= $totalPages ?> · <?= $totalSessions ?> total · 🧪 = hidden from public)</span></h2>
 <div class="card">
 <?php if (!$recent): ?><?= emptyState() ?><?php else: ?>
 <div class="tbl-wrap"><table>
@@ -650,6 +655,19 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 <?php endforeach; ?>
 </tbody></table></div>
 <?php endif; ?>
+</div>
+
+<!-- pagination -->
+<div style="display:flex;justify-content:center;align-items:center;gap:16px;margin:14px 0">
+  <?php if ($page > 1): ?>
+    <a class="dl" href="admin.php?page=<?= $page - 1 ?>" style="text-decoration:none">← Prev</a>
+  <?php endif; ?>
+  <span style="font-size:.82rem;color:var(--muted)">
+    Page <?= $page ?> / <?= $totalPages ?> &nbsp;·&nbsp; showing <?= $offset + 1 ?>–<?= min($offset + $perPage, $totalSessions) ?> of <?= $totalSessions ?>
+  </span>
+  <?php if ($page < $totalPages): ?>
+    <a class="dl" href="admin.php?page=<?= $page + 1 ?>" style="text-decoration:none">Next →</a>
+  <?php endif; ?>
 </div>
 
 <!-- ═══ PRIZE DRAW ENTRIES ═══ -->
