@@ -985,22 +985,25 @@
       on_load: () => {
         const input = document.querySelector('input[name="alias"]');
         const status = document.getElementById("alias-status");
+        const submitBtn = document.querySelector(".jspsych-survey-html-form button[type=submit], .jspsych-survey-html-form .jspsych-btn");
+        const lock = (on) => { if (submitBtn) { submitBtn.disabled = on; submitBtn.style.opacity = on ? .4 : ""; } };
         const setStatus = (cls, key, force) => {
           status.className = "form-status " + cls;
           status.textContent = (force || input.value.trim()) ? T(key) : "";
         };
+        lock(true);   // start locked — no valid alias yet
         let timer = null;
         input?.addEventListener("input", () => {
           clearTimeout(timer);
           const v = input.value.trim();
-          if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err", !!v); return; }
-          setStatus("busy", "alias_checking", true);
+          if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err", !!v); lock(true); return; }
+          setStatus("busy", "alias_checking", true); lock(true);
           timer = setTimeout(async () => {
             try {
               const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
-              if (r && r.available) setStatus("ok", "alias_ok", true);
-              else setStatus("err", "alias_taken", true);
-            } catch { status.textContent = ""; }
+              if (r && r.available) { setStatus("ok", "alias_ok", true); lock(false); }
+              else { setStatus("err", "alias_taken", true); lock(true); }
+            } catch { status.textContent = ""; lock(false); }  // offline: don't block
           }, 400);
         });
       },
@@ -1057,17 +1060,26 @@
     const input = document.getElementById("rename");
     input.focus();
     const status = document.getElementById("rename-status");
+    const goBtn = document.getElementById("rename-go");
+    const lock = (on) => { goBtn.disabled = on; goBtn.style.opacity = on ? .4 : ""; };
     const setStatus = (cls, key) => { status.className = "form-status " + cls; status.textContent = T(key); };
-    document.getElementById("rename-go").onclick = async () => {
+    lock(true);   // start locked
+    input.addEventListener("input", () => {
       const v = input.value.trim();
-      if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err"); return; }
-      setStatus("busy", "alias_checking");
-      try {
-        const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
-        if (!r.available) { setStatus("err", "alias_taken"); return; }
-      } catch {}
-      S.alias = v; prepareScreen();
-    };
+      if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err"); lock(true); return; }
+      setStatus("busy", "alias_checking"); lock(true);
+      clearTimeout(input._t);
+      input._t = setTimeout(async () => {
+        try {
+          const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
+          if (r.available) { setStatus("ok", "alias_ok"); lock(false); }
+          else { setStatus("err", "alias_taken"); lock(true); }
+        } catch { lock(false); }
+      }, 400);
+    });
+    // check the pre-filled value immediately
+    input.dispatchEvent(new Event("input"));
+    goBtn.onclick = async () => { S.alias = input.value.trim(); prepareScreen(); };
   }
 
   /* ═══════════════════ STAGE 2 (game) ═══════════════════ */
