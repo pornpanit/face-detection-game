@@ -124,12 +124,12 @@
       letter-spacing: .1em; text-transform: uppercase; }
 
     /* ═══ RANKS ═══ */
-    main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 2.5vw;
+    main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3.5vw;
       padding: .5vh 3vw .8vh; min-height: 0; flex-wrap: wrap; }
-    .champ { flex: 0 1 340px; padding: 1.2vmin 2vmin; text-align: left;
+    .champ { flex: 0 1 340px; padding: 2vmin 2.5vmin; text-align: left;
       background: linear-gradient(160deg, rgba(229,185,92,.14), rgba(229,185,92,.03));
       border: 2px solid var(--gold); border-radius: 1.8vmin;
-      box-shadow: 0 0 3vmin rgba(229,185,92,.15); display: flex; align-items: center; gap: 1.5vmin; }
+      box-shadow: 0 0 3vmin rgba(229,185,92,.15); display: flex; align-items: center; gap: 2vmin; }
     .champ .medal { font-size: clamp(1.3rem, 3.5vmin, 2rem); flex: none; }
     .champ .name { font-size: clamp(.95rem, 3.2vmin, 1.6rem); font-weight: 800;
       font-family: var(--kanit); overflow-wrap: break-word; flex: 1; min-width: 0; line-height: 1.2; }
@@ -222,12 +222,13 @@
       .stat b { font-size: 1.6rem; }
       .stat span { font-size: .7rem; }
 
-      main { flex-direction: column; gap: 1.5vh; padding: 1.5vh 4vw 2.5vh; }
-      .champ { width: 100%; max-width: 340px; padding: 10px 14px; border-width: 2px;
-        box-shadow: none; }
-      .champ .medal { font-size: 1.3rem; }
-      .champ .name { font-size: 1.05rem; margin: 0; }
-      .champ .score { font-size: 1.3rem; }
+      main { flex-direction: column; gap: 1.2vh; padding: 1.5vh 4vw 2.5vh; }
+      .champ { width: fit-content; max-width: 100%; padding: 8px 12px; border-width: 1.5px;
+        box-shadow: none; gap: 10px; }
+      .champ .medal { font-size: 1.1rem; }
+      .champ .name { font-size: 1rem; margin: 0; }
+      .champ .score { font-size: 1.15rem; }
+      .champ .score small { font-size: .3em; }
       .grid { grid-template-columns: 1fr; width: 100%; max-width: 340px; gap: 8px; }
       .row { padding: 8px 12px; }
       .rank { font-size: 1rem; width: 2em; }
