@@ -623,7 +623,8 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 </div>
 
 <!-- ═══ SESSIONS ═══ -->
-<h2 class="sec">Sessions <span class="tag">(page <?= $page ?> of <?= $totalPages ?> · <?= $totalSessions ?> total · 🧪 = hidden from public)</span></h2>
+<div id="sessions-section">
+<h2 class="sec">Sessions <span class="tag" id="sessions-info">(page <?= $page ?> of <?= $totalPages ?> · <?= $totalSessions ?> total · 🧪 = hidden from public)</span></h2>
 <div class="card">
 <?php if (!$recent): ?><?= emptyState() ?><?php else: ?>
 <div class="tbl-wrap"><table>
@@ -660,15 +661,16 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 <!-- pagination -->
 <div style="display:flex;justify-content:center;align-items:center;gap:16px;margin:14px 0">
   <?php if ($page > 1): ?>
-    <a class="dl" href="admin.php?page=<?= $page - 1 ?>" style="text-decoration:none">← Prev</a>
+    <a class="dl" href="admin.php?page=<?= $page - 1 ?>" onclick="refreshSessions(<?= $page - 1 ?>); return false;" style="text-decoration:none">← Prev</a>
   <?php endif; ?>
   <span style="font-size:.82rem;color:var(--muted)">
     Page <?= $page ?> / <?= $totalPages ?> &nbsp;·&nbsp; showing <?= $offset + 1 ?>–<?= min($offset + $perPage, $totalSessions) ?> of <?= $totalSessions ?>
   </span>
   <?php if ($page < $totalPages): ?>
-    <a class="dl" href="admin.php?page=<?= $page + 1 ?>" style="text-decoration:none">Next →</a>
+    <a class="dl" href="admin.php?page=<?= $page + 1 ?>" onclick="refreshSessions(<?= $page + 1 ?>); return false;" style="text-decoration:none">Next →</a>
   <?php endif; ?>
 </div>
+</div><!-- /sessions-section -->
 
 <!-- ═══ PRIZE DRAW ENTRIES ═══ -->
 <h2 class="sec">Prize draw entries <span class="tag">(separate database · never joined to research data)</span></h2>
@@ -694,15 +696,39 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 </div>
 
 <script>
-async function apiAction(action, sessionId) {
-  const body = sessionId ? {action, session_id: sessionId} : {action};
+let currentPage = <?= $page ?>;
+
+/* AJAX swap: fetch admin.php?page=N, extract the sessions section, replace
+   in-place — no reload, no scroll jump */
+async function refreshSessions(page) {
+  currentPage = page;
   try {
-    await fetch('admin.php?api=1', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-    location.href = 'admin.php?_=' + Date.now();
-  } catch(e) { alert('Action failed — please refresh'); }
+    const r = await fetch(`admin.php?page=${page}`);
+    const html = await r.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const fresh = doc.getElementById("sessions-section");
+    const current = document.getElementById("sessions-section");
+    if (fresh && current) current.replaceWith(fresh);
+    history.pushState({ page }, "", `admin.php?page=${page}`);
+  } catch (e) { console.warn("refresh failed:", e); }
+}
+
+/* toggle hide/show on a session, then swap the table in-place */
+async function apiAction(action, sessionId) {
+  const body = sessionId ? { action, session_id: sessionId } : { action };
+  try {
+    await fetch("admin.php?api=1", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (sessionId) refreshSessions(currentPage);   // hide toggle: just swap the table
+    else location.reload();                        // flag_all/show_all: full reload (updates all stats)
+  } catch (e) { alert("Action failed — please refresh"); }
 }
 async function toggleTest(sessionId, btn) {
-  await apiAction('toggle', sessionId);
+  await apiAction("toggle", sessionId);
 }
+window.addEventListener("popstate", () => {
+  const p = new URLSearchParams(location.search).get("page") || 1;
+  if (p !== currentPage) refreshSessions(Number(p));
+});
 </script>
 </body></html>
