@@ -10,8 +10,9 @@ AI-image detection.
 - 🚀 **Play**: ngrok static domain `https://wildlife-moisten-economic.ngrok-free.dev`
   (or the current Cloudflare quick tunnel — run `/home/lab/face-detection/event_url.sh`)
 - 🏆 **Player leaderboard**: `/leaderboard.html` (all ranks, your row highlighted)
-- 📺 **Booth board**: `/live.html` (top-5 + game preview + QR, TV-friendly, with music)
-- 🔐 **Researcher dashboard**: `/admin.php` (analytics + prize register)
+- 📺 **Booth board**: `/live.html` (top-5 + game preview + QR + prize panel,
+  fully responsive for TV/notebook/phone, with music)
+- 🔐 **Researcher dashboard**: `/admin.php` (analytics + prize register, AJAX sessions)
 - 🗄️ **Host**: lab PC — nginx → PHP 8.5-FPM → PostgreSQL 18, exposed via
   outbound-only tunnels. See `docs/RUNBOOK.md`.
 
@@ -21,33 +22,45 @@ AI-image detection.
 
 1. Scan QR → language → **Welcome** (mysterious music starts) → **Mission Briefing**
    (how each investigation works + how Detective Points are earned)
-2. Sign up: birth year, gender, player name (unique)
+2. Sign up: birth year (**1965–2012**, Gen X–Z only), gender, player name
+   (unique — button locks until the name is confirmed available ✓)
 3. 2-trial training (no feedback)
 4. **Case File 001 — Evidence Comparison**: 12 × two same-gender faces, tap the AI one
-   (✓ CHECKED stamp + paper-slide, evidence progress bar, streak celebrations)
-5. **Case File 002 — Individual Evidence Analysis**: 24 × single face — AI or Real?
-6. **Case Closed** → consent → 8-question survey (tappable, consented only) →
+   (✓ CHECKED stamp + paper-slide, step indicator, evidence progress bar,
+   streak celebrations at 3 and 5 in a row)
+5. Green ✓ completion banner → **Case File 002 — Individual Evidence Analysis**:
+   24 × single face — AI or Real? (streak milestones at 3, 5, 7, 11, 15, 21;
+   +100 bonus for a perfect 24/24)
+6. **Case Closed** → consent → 8-question survey (tappable buttons, consented only) →
    prize draw offer → **Final Investigation Report**: accuracy %, Detective Points
-   (with breakdown), play time, rank, streak stats, achievements, save/share
-   the report as an image → leaderboard
+   (with breakdown), play time (gameplay only, excludes survey), rank, streak
+   stats, achievements, save/share as **Instagram Story image (1080×1920)** → leaderboard
 7. Quit anytime → consent → thank-you → leaderboard. Reload-safe resume; replays
    allowed (flagged `is_replay` for research).
 
-**Detective Points (DP)** = correct × 100 · +10 per consecutive correct
-(+30 at a streak of 3, +30 more at 5) · +200 per investigation · +300 mission.
-Music plays throughout (ducks during trials); separate 🎵 music and 🔊 SFX toggles.
+**Detective Points (max 4,980)**:
+- Correct answer: +100
+- Consecutive correct: +10 each
+- Streak milestone (Case 001): +30 at 3 and 5
+- Streak milestone (Case 002): +30 at 3, 5, 7, 11, 15, and 21
+- Perfect 24/24 in Case 002: +100
+- Complete an investigation: +200 each
+- Complete the mission: +300
+
+Music plays throughout (gapless WebAudio, ducks during trials); separate 🎵 music
+and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on every trial screen.
 
 ## What the researcher gets
 
 - **Per trial**: response, correctness (**computed server-side** — the client
-  never sees it), RT, generator model. Per player: cohort, device type,
-  viewports, 8-item AI-familiarity survey, consent, replay flag.
+  never sees it), RT, generator model. Per player: cohort (Gen X/Millennial/Gen Z),
+  device type, viewports, 8-item AI-familiarity survey, consent, replay flag.
 - **Balanced stimuli**: every session draws model-stratified pairs/singles from
   the 22,968-image pool (9 models), gender-balanced, 30-min no-reuse window.
 - **Dashboard analytics**: per-investigation accuracy (pair-type resolved for
   2AFC), row-normalized confusion matrix, RT histograms (median/p90), response
   tendency, accuracy/RT by generator model, accuracy across trial position,
-  survey counts, session table with test-hide controls.
+  survey counts, paginated session table with AJAX hide/show.
 - **Privacy by architecture**: research DB (anonymous) + prize DB (contacts)
   are separate databases with separate credentials — never joinable.
 
