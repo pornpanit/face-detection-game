@@ -697,7 +697,7 @@
   }
   /* decorative PNG art (assets/gfx) — preloaded with the stimulus set */
   const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
-  const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png"];
+  const GFX_FILES = ["detective.png", "detective2.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png"];
 
   /* step indicator: ● CASE 001 ──── ○ CASE 002 (or ✓ for done) — static, no animation */
   function stepIndicator(currentCase) {
@@ -924,14 +924,15 @@
     S.jp = jsPsych;
     const langTrial = {
       type: jsPsychHtmlButtonResponse,
-      stimulus: `<h1 style="font-size:3rem">🕵️</h1><h2>${STRINGS.en.lang_pick}</h2><h2>${STRINGS.th.lang_pick}</h2>`,
+      stimulus: () => `<img class="welcome-hero" src="${ASSETS}/gfx/detective.png" alt="">
+        <h2>${STRINGS.en.lang_pick}</h2><h2>${STRINGS.th.lang_pick}</h2>`,
       choices: ["English", "ไทย"],
       on_finish: (d) => { setLang(d.response === 0 ? "en" : "th"); },
     };
     const welcome = {
       type: jsPsychHtmlButtonResponse,
       stimulus: () => `<div class="welcome">
-        <img class="welcome-hero" src="${ASSETS}/gfx/detective.png" alt="">
+        <img class="welcome-hero" src="${ASSETS}/gfx/detective2.png" alt="">
         <h1 class="welcome-title">${T("title")}</h1>
         <div class="diu-sub">${T("welcome_sub")}</div>
         <div class="welcome-rule"></div>
