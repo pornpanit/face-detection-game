@@ -30,8 +30,12 @@ try {
     /* ── Streak engine (server-side; the client never sees correctness) ──
        Walk trials in order within each investigation; a streak = consecutive
        correct answers, resets on a miss AND when a new investigation starts.
-       Bonus (v2): +10 for every consecutive correct inside a run, +30 when a
-       run reaches 3, +30 more when it reaches 5.  run(L) = 10*(L-1) +30*[L≥3] +30*[L≥5] */
+       v3 rules: base +10 per consecutive correct inside a run, then
+       round 1 milestones {3,5} → +30 each,
+       round 2 milestones {3,5,7,11,15,21} → +30 each, plus +100 for a perfect
+       24/24 round 2. */
+    $MS1 = [3, 5];
+    $MS2 = [3, 5, 7, 11, 15, 21];
     $walk = $db->prepare("SELECT round, correct FROM trials
                           WHERE session_id = ? AND round IN ('1','2')
                           ORDER BY round, trial_index");
@@ -46,11 +50,14 @@ try {
     if ($run > 0 && $prev !== null) $runsByRound[$prev][] = $run;
     $highest = 0; $bonus = 0;
     foreach (['1', '2'] as $rk) {
+        $ms = $rk === '2' ? $MS2 : $MS1;
         $rh = 0; $rb = 0;
         foreach ($runsByRound[$rk] as $len) {
             $rh = max($rh, $len);
-            $rb += 10 * max(0, $len - 1) + ($len >= 3 ? 30 : 0) + ($len >= 5 ? 30 : 0);
+            $rb += 10 * max(0, $len - 1);
+            foreach ($ms as $m) if ($len >= $m) $rb += 30;
         }
+        if ($rk === '2' && $round['2']['correct'] === 24) $rb += 100;   // perfect case 002
         $round[$rk]['highest_streak'] = $rh;
         $round[$rk]['streak_bonus'] = $rb;
         $highest = max($highest, $rh); $bonus += $rb;

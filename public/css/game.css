@@ -164,6 +164,11 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .jspsych-survey-html-form input[type=text]::placeholder { color: var(--muted); }
 
 .form-error { color: var(--danger); font-weight: 600; min-height: 1.4em; margin-top: 8px; }
+/* live field status: green = available, red = taken/invalid, gray = checking */
+.form-status { font-weight: 600; font-size: .92rem; min-height: 1.4em; margin-top: 8px; }
+.form-status.ok { color: var(--good); }
+.form-status.err { color: var(--danger); }
+.form-status.busy { color: var(--muted); }
 
 /* ═══════════ WELCOME SCREEN ═══════════ */
 .welcome { text-align: center; padding: 10px 0 6px; }
@@ -267,10 +272,6 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .q-line {
   font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 700; margin: 4px 0 2px;
   color: var(--ink);
-}
-.key-hint {
-  font-family: var(--terminal-font); font-size: .68rem; letter-spacing: .08em;
-  color: var(--muted); opacity: .85; margin-top: 4px;
 }
 body.trial-mode .q-line { animation: none; }  /* question is static once the trial starts */
 .hint { color: var(--muted); font-size: .9rem; margin: 4px 0 10px; }
@@ -487,6 +488,33 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
 
 /* off-screen compositor for the IG-story save/share image (1080×1920) */
 #story-card { position: fixed; left: -12000px; top: 0; z-index: -1; pointer-events: none; }
+
+/* pinned continue bar — tall single-button cards always show their button */
+body.pin-continue #jspsych-html-button-response-stripe {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  margin: 0 !important; padding: 30px 12px 16px;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(11,18,32,0) 0%, rgba(11,18,32,.94) 40%, #0B1220 100%);
+}
+
+/* compact briefing so typical phones show everything + pinned button with no scroll */
+@media (max-width: 640px) {
+  .briefing-card { padding: 14px 12px; }
+  .briefing-card h2 { font-size: 1.15rem; }
+  .briefing-card > p { font-size: .88rem; margin: 6px 0; }
+  .howto { gap: 8px; margin: 8px 0 2px; }
+  .howto-block { flex: 1 1 42%; padding: 8px; }
+  .howto-head { font-size: .6rem; margin-bottom: 5px; }
+  .face-fig { width: 56px; }
+  .howto-cap { font-size: .58rem; margin-bottom: 3px; }
+  .howto-p { font-size: .74rem; }
+  .dp-rules { padding: 8px 10px; margin: 8px 0 2px; }
+  .dp-rules-h { font-size: .62rem; margin-bottom: 5px; }
+  .dp-rules li { margin: 3px 0; }
+  .dp-rules li span { font-size: .8rem; }
+  .briefing-card .hint { font-size: .8rem; }
+  .gfx-doc { height: 44px; }
+}
 
 /* ═══════════ MILESTONE TOAST (post-response only — never inside the RT window) ═══════════ */
 #milestone-toast {

@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['ok' => false, 'error' => '
 $in = read_json_body();
 $lang = in_array($in['lang'] ?? '', ['th', 'en'], true) ? $in['lang'] : json_out(['ok' => false, 'error' => 'lang'], 400);
 $birth_year = (int) ($in['birth_year'] ?? 0);
-if ($birth_year < 1900 || $birth_year > 2012) json_out(['ok' => false, 'error' => 'birth_year'], 400);
+if ($birth_year < 1965 || $birth_year > 2012) json_out(['ok' => false, 'error' => 'birth_year'], 400);
 $gender = mb_substr(trim((string) ($in['gender'] ?? '')), 0, 16);
 $device = mb_substr(trim((string) ($in['device'] ?? '')), 0, 250);
 $screen = mb_substr(trim((string) ($in['screen'] ?? '')), 0, 40);

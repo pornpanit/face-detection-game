@@ -83,7 +83,7 @@
     }
     .hero-sub { font-size: clamp(1.4vmin, 1.6vw, 2vmin); color: var(--muted); margin-top: 1vmin; }
 
-    /* QR call-to-action column (right side, large) */
+    /* QR call-to-action column (right side, large) + prize panel */
     .hero-qr {
       flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1vmin;
       background: rgba(23,38,58,.7); border: .3vmin solid rgba(77,163,255,.35);
@@ -92,6 +92,16 @@
     .hero-qr img { height: 24vh; min-height: 150px; max-height: 300px; border-radius: 1.8vmin; background: #fff; padding: 1vmin; }
     .hero-qr b { font-size: 2.2vmin; color: var(--paper); text-align: center; }
     .hero-qr span { font-size: 1.7vmin; color: var(--muted); text-align: center; }
+
+    /* prize panel — details added by the owner later */
+    .prize-panel {
+      flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .6vmin;
+      background: linear-gradient(160deg, rgba(229,185,92,.14), rgba(229,185,92,.04));
+      border: .3vmin solid rgba(229,185,92,.55); border-radius: 2.4vmin;
+      padding: 1.8vmin 2.6vmin; max-width: 34vmin;
+    }
+    .prize-panel .pz-h { font-family: var(--display); font-size: 2.6vmin; color: var(--gold); letter-spacing: .06em; }
+    .prize-panel .pz-sub { font-size: 1.6vmin; color: var(--muted); text-align: center; line-height: 1.5; }
 
     .stats { display: flex; justify-content: center; gap: 4vw; margin: 1vh 0 .4vh; flex-wrap: wrap; }
     .stat { min-width: 14vmin; }
@@ -210,9 +220,13 @@
       <div class="hero-sub">AI Detective — จำใบหน้าคน แยกใบหน้า AI · 2 การสืบสวน · 5 นาที</div>
     </div>
     <div class="hero-qr">
-      <img src="assets/qr.png" alt="QR code">
+      <img src="assets/qr.png?v=1" alt="QR code">
       <b>Scan to play! · สแกนเพื่อเริ่มเล่น</b>
       <span>เล่นบนมือถือของคุณ · play on your own phone</span>
+    </div>
+    <div class="prize-panel">
+      <div class="pz-h">🎁 รางวัล · PRIZES</div>
+      <div class="pz-sub">รายละเอียดรางวัลจะประกาศเร็ว ๆ นี้<br>Prize details coming soon</div>
     </div>
   </div>
 

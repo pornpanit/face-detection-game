@@ -29,6 +29,12 @@
       // then duck down during trials / restore on transition screens
       MusicFX.ensure();
       MusicFX.duck(!!(trial && trial.stim));
+      // tall instruction cards (briefing, case intros, completions, report):
+      // pin the single continue button to the bottom of the viewport so it's
+      // always visible without scrolling. Multi-choice screens stay inline.
+      const pin = !!(trial && !trial.stim && Array.isArray(trial.choices) && trial.choices.length === 1);
+      document.body.classList.toggle("pin-continue", pin);
+      console.log("[pin] continue pinned:", pin);
     },
   });
 
@@ -207,80 +213,96 @@
     },
   };
 
-  /* ═══════════════════ MUSIC ENGINE (files optional — no-ops until provided) ═══════════════════
-     Drop files into public/assets/music/ :  background.mp3 (welcome/briefing loop),
-     complete.mp3 (final report sting). Fade-out happens BEFORE any trial — music
-     never plays during stimulus judgment (RT protection). */
+  /* ═══════════════════ MUSIC ENGINE — WebAudio (gapless buffer loops) ═══════════════════
+     Tracks decode once into AudioBuffers; looping via BufferSource is sample-accurate
+     (no MP3 re-seam delay). Fades + ducking run on a gain node. Ducking lowers volume
+     while a stimulus trial is on screen; music never blocks trials (RT protection).
+     Files: assets/music/background.mp3 (welcome/briefing) + complete.mp3 (report). */
   const MusicFX = {
     on: (() => { try { return localStorage.getItem("aidtect_music") !== "0"; } catch { return true; } })(),
     files: { bg: "assets/music/background.mp3", complete: "assets/music/complete.mp3" },
-    tracks: {}, current: null, want: null, wantOpts: null,
     vol: 0.35,
-    /* call within a real user gesture (first tap) to satisfy mobile autoplay rules */
-    unlock() {
-      try {
-        Object.values(this.tracks).forEach((a) => {
-          if (!a) return;
-          const p = a.play();
-          if (p) p.then(() => a.pause()).catch(() => {});
-        });
-      } catch {}
+    buffers: {}, loading: {},
+    want: null, wantLoop: true, src: null, gain: null,
+    async load(name) {
+      if (this.buffers[name] !== undefined) return this.buffers[name];
+      if (!this.loading[name]) {
+        this.loading[name] = (async () => {
+          try {
+            const r = await fetch(this.files[name]);
+            if (!r.ok) throw new Error("http " + r.status);
+            const raw = await r.arrayBuffer();
+            SoundFX.init();
+            const ctx = SoundFX.ctx;
+            if (!ctx) throw new Error("no audio context");
+            this.buffers[name] = await new Promise((res) => ctx.decodeAudioData(raw, res, () => res(null)));
+          } catch (e) { console.warn("[music] load failed:", name, e && e.message); this.buffers[name] = null; }
+          return this.buffers[name];
+        })();
+      }
+      return this.loading[name];
     },
-    play(name, opts = {}) {
-      const { loop = true, fadeMs = 900 } = opts;
-      this.want = name; this.wantOpts = opts;
+    unlock() { SoundFX.init(); this.ensure(); },   // called inside the first user gesture
+    async play(name, opts = {}) {
+      const { loop = true } = opts;
+      this.want = name; this.wantLoop = loop;
       if (!this.on) return;
+      const buf = await this.load(name);
+      if (!buf || this.want !== name) return;      // failed to load / switched track meanwhile
+      SoundFX.init();
+      const ctx = SoundFX.ctx;
+      if (!ctx) return;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      this._stopNode(0.5);
       try {
-        if (!this.tracks[name]) {
-          const a = new Audio(this.files[name]);
-          a.loop = loop; a.volume = 0; a.preload = "auto";
-          a.addEventListener("error", () => { this.tracks[name] = null; console.warn("[music] load failed:", this.files[name]); });
-          this.tracks[name] = a;
-        }
-        const a = this.tracks[name];
-        if (!a) return;
-        if (this.current && this.current !== a) this.stop(600);
-        a.loop = loop;
-        const p = a.play();          // ended media auto-restarts; no currentTime juggling
-        this.current = a;
-        if (p) p.then(() => {
-          const v = this.vol, t0 = performance.now();
-          const fade = () => { const q = Math.min(1, (performance.now() - t0) / fadeMs);
-            a.volume = v * q; if (q < 1) requestAnimationFrame(fade); };
-          fade();
-        }).catch((e) => { console.warn("[music] blocked, will retry on next screen:", name, e && e.name); });
-      } catch (e) { console.warn("[music] error:", e); }
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = loop;        // ← gapless looping
+        const gain = ctx.createGain();
+        const t = ctx.currentTime;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(this.vol, t + 0.9);
+        src.connect(gain).connect(ctx.destination);
+        src.start(0);
+        src.onended = () => { if (this.src === src) { this.src = null; this.gain = null; } };
+        this.src = src; this.gain = gain;
+      } catch (e) { console.warn("[music] start failed:", e && e.message); }
     },
-    /* heartbeat at every screen change: if music SHOULD be playing but isn't
-       (autoplay was blocked, browser suspended it), try again */
+    _stopNode(fadeSec) {
+      const src = this.src, gain = this.gain;
+      if (!src || !gain) return;
+      this.src = null; this.gain = null;
+      const ctx = SoundFX.ctx;
+      try {
+        const t = ctx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
+        src.onended = null;
+        src.stop(t + fadeSec + 0.05);
+      } catch { try { src.stop(); } catch {} }
+    },
+    stop(fadeSec = 1.2) { this.want = null; this._stopNode(fadeSec); },
+    /* heartbeat at every screen change: restart if it should be playing but isn't */
     ensure() {
-      if (!this.on || !this.want) return;
-      const a = this.tracks[this.want];
-      if (a && a.paused) this.play(this.want, this.wantOpts);
+      if (!this.on || !this.want || this.src) return;
+      this.play(this.want, { loop: this.wantLoop });
     },
-    stop(fadeMs = 1400) {
-      const a = this.current; if (!a) return; this.current = null;
-      const v0 = a.volume, t0 = performance.now();
-      const fade = () => { const p = Math.min(1, (performance.now() - t0) / fadeMs);
-        a.volume = v0 * (1 - p);
-        if (p < 1) requestAnimationFrame(fade); else { a.pause(); } };
-      fade();
-    },
-    /* duck = lower volume while a stimulus trial is on screen (music keeps playing,
-       quietly); unduck = restore on menus/transition screens */
+    /* duck = lower volume while a stimulus trial is on screen */
     duck(on) {
-      const a = this.current; if (!a) return;
-      const target = on ? this.vol * 0.6 : this.vol;   // ~0.21 during trials, 0.35 otherwise
-      const v0 = a.volume, t0 = performance.now(), ms = 700;
-      const fade = () => { const p = Math.min(1, (performance.now() - t0) / ms);
-        a.volume = v0 + (target - v0) * p; if (p < 1) requestAnimationFrame(fade); };
-      fade();
+      if (!this.gain || !SoundFX.ctx) return;
+      const target = Math.max(0.0001, this.vol * (on ? 0.6 : 1));
+      const t = SoundFX.ctx.currentTime;
+      try {
+        this.gain.gain.cancelScheduledValues(t);
+        this.gain.gain.setValueAtTime(Math.max(this.gain.gain.value, 0.0001), t);
+        this.gain.gain.exponentialRampToValueAtTime(target, t + 0.7);
+      } catch {}
     },
     setOn(v) {
       this.on = v;
       try { localStorage.setItem("aidtect_music", v ? "1" : "0"); } catch {}
-      if (!v) this.stop(400);
-      else if (this.want) this.play(this.want, this.wantOpts);
+      if (!v) this.stop(0.4);
+      else if (this.want) this.play(this.want, { loop: this.wantLoop });
     },
   };
 
@@ -408,56 +430,57 @@
     const term = "'Cascadia Code',Consolas,monospace";
     const gold = "#E5B95C", accent = "#4DA3FF", muted = "#AAB7C8", ink = "#F4F7FB";
     const achRow = d.ach.map(([icon, key, on]) => `
-      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:150px">
-        <div style="width:110px;height:110px;border-radius:50%;border:4px solid ${on ? gold : "#2B3C52"};
-                    display:flex;align-items:center;justify-content:center;font-size:56px;
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:150px">
+        <div style="width:96px;height:96px;border-radius:50%;border:4px solid ${on ? gold : "#2B3C52"};
+                    display:flex;align-items:center;justify-content:center;font-size:48px;
                     background:#17263A;${on ? "" : "filter:grayscale(1);opacity:.45"}">${on ? icon : "🔒"}</div>
-        <div style="font:600 26px ${body};color:${ink};text-align:center">${T(key)}</div>
+        <div style="font:600 24px ${body};color:${ink};text-align:center">${T(key)}</div>
       </div>`).join("");
-    return `<div style="width:1080px;height:1920px;box-sizing:border-box;padding:120px 90px 100px;
-      display:flex;flex-direction:column;align-items:center;gap:34px;
-      background:radial-gradient(120% 80% at 50% 0%, #17263A 0%, #111C2E 55%, #0B1220 100%);
-      color:${ink};font-family:${body};overflow:hidden">
-      <div style="font:700 34px ${term};letter-spacing:14px;color:${accent}">${T("welcome_sub")}</div>
-      <div style="position:relative">${svgEmblem(150)}
-        <div style="position:absolute;top:50%;left:118%;transform:rotate(-10deg);
-          font:800 40px ${term};letter-spacing:8px;color:#E8534A;border:5px dashed #E8534A;
-          border-radius:10px;padding:6px 22px;white-space:nowrap">${T("report_status")}</div>
-      </div>
-      <div style="font:700 120px ${display};line-height:1.05;text-align:center">${T("title")}</div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px">
-        <div style="font:400 34px ${body};color:${muted}">${T("alias_h")}</div>
-        <div style="font:700 74px ${display}">${d.alias}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:center;margin-top:10px">
-        <div style="font:800 320px 'Determination',Consolas,monospace;line-height:1;
-          color:${gold};text-shadow:0 0 60px rgba(229,185,92,.35)">${d.pct}%</div>
-        <div style="font:600 40px ${body};color:${muted};letter-spacing:6px">${T("story_acc")}</div>
-      </div>
-      <div style="display:flex;gap:26px;width:100%;margin-top:8px">
-        <div style="flex:1;background:#17263A;border:2px solid #2B3C52;border-radius:22px;padding:26px;
-          display:flex;flex-direction:column;align-items:center;gap:6px">
-          <div style="font:800 74px 'Determination',Consolas,monospace;color:${gold}">${d.dp.toLocaleString()}</div>
-          <div style="font:600 26px ${body};color:${muted}">${T("lbl_dp")}</div>
+    return `<div style="position:relative;width:1080px;height:1920px;box-sizing:border-box;
+        padding:100px 80px 90px;color:${ink};font-family:${body};overflow:hidden;
+        background:radial-gradient(120% 80% at 50% 0%, #17263A 0%, #111C2E 55%, #0B1220 100%)">
+      <div class="sc-inner" style="display:flex;flex-direction:column;align-items:center;gap:28px;width:100%;height:100%">
+        <div style="font:700 32px ${term};letter-spacing:13px;color:${accent}">${T("welcome_sub")}</div>
+        ${svgEmblem(130)}
+        <div style="font:800 96px 'Kanit','Noto Sans Thai',sans-serif;letter-spacing:8px;line-height:1.08;
+          text-align:center;margin-top:-6px;text-shadow:0 2px 24px rgba(77,163,255,.35)">${T("title")}</div>
+        <div style="transform:rotate(-5deg);font:800 34px ${term};letter-spacing:7px;color:#E8534A;
+          border:4px dashed #E8534A;border-radius:10px;padding:5px 20px;white-space:nowrap;margin-top:-10px">${T("report_status")}</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <div style="font:400 32px ${body};color:${muted}">${T("alias_h")}</div>
+          <div style="font:700 62px 'Kanit','Noto Sans Thai',sans-serif;letter-spacing:3px;
+            text-shadow:0 2px 18px rgba(0,0,0,.5)">${d.alias}</div>
         </div>
-        <div style="flex:1;background:#17263A;border:2px solid rgba(77,163,255,.4);border-radius:22px;padding:26px;
-          display:flex;flex-direction:column;align-items:center;gap:6px">
-          <div style="font:700 46px ${body};color:${accent}">${"★".repeat(d.rankNum)}${"☆".repeat(5 - d.rankNum)}</div>
-          <div style="font:700 44px ${display};color:${accent};text-align:center">${d.rankName}</div>
-          <div style="font:600 24px ${body};color:${muted}">${T("lbl_rank")}</div>
+        <div style="display:flex;flex-direction:column;align-items:center;margin-top:4px">
+          <div style="font:800 250px 'Determination',Consolas,monospace;line-height:1;
+            color:${gold};text-shadow:0 0 60px rgba(229,185,92,.35)">${d.pct}%</div>
+          <div style="font:600 36px ${body};color:${muted};letter-spacing:6px">${T("story_acc")}</div>
         </div>
-      </div>
-      <div style="display:flex;gap:40px;font:600 32px ${body};color:${muted};margin-top:2px">
-        <span>🔥 ${fmt(T("streak_value"), { n: d.highest })}</span>
-        <span style="color:${gold}">+${d.streakBonus} DP</span>
-      </div>
-      <div style="display:flex;gap:22px;margin-top:10px">${achRow}</div>
-      <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:18px">
-        <div style="background:#fff;border-radius:26px;padding:18px">
-          <img src="${ASSETS}/qr.png" width="300" height="300" style="display:block">
+        <div style="display:flex;gap:24px;width:100%;margin-top:4px">
+          <div style="flex:1;background:#17263A;border:2px solid #2B3C52;border-radius:22px;padding:22px;
+            display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="font:800 66px 'Determination',Consolas,monospace;color:${gold}">${d.dp.toLocaleString()}</div>
+            <div style="font:600 24px ${body};color:${muted}">${T("lbl_dp")}</div>
+          </div>
+          <div style="flex:1;background:#17263A;border:2px solid rgba(77,163,255,.4);border-radius:22px;padding:22px;
+            display:flex;flex-direction:column;align-items:center;gap:4px">
+            <div style="font:700 40px ${body};color:${accent}">${"★".repeat(d.rankNum)}${"☆".repeat(5 - d.rankNum)}</div>
+            <div style="font:700 38px ${display};color:${accent};text-align:center;line-height:1.25">${d.rankName}</div>
+            <div style="font:600 22px ${body};color:${muted}">${T("lbl_rank")}</div>
+          </div>
         </div>
-        <div style="font:700 30px ${term};letter-spacing:10px;color:${muted}">${T("scan_to_play")}</div>
-        <div style="font:400 26px ${body};color:#5D6C80">${new Date().toLocaleDateString(S.lang === "th" ? "th-TH" : "en-US", { year: "numeric", month: "short", day: "numeric" })}</div>
+        <div style="display:flex;gap:36px;font:600 30px ${body};color:${muted}">
+          <span>🔥 ${fmt(T("streak_value"), { n: d.highest })}</span>
+          <span style="color:${gold}">+${d.streakBonus} DP</span>
+        </div>
+        <div style="display:flex;gap:20px;margin-top:6px">${achRow}</div>
+        <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:20px">
+          <div style="background:#fff;border-radius:24px;padding:16px">
+            <img src="${ASSETS}/qr.png?v=1" width="270" height="270" style="display:block">
+          </div>
+          <div style="font:700 28px ${term};letter-spacing:9px;color:${muted}">${T("scan_to_play")}</div>
+          <div style="font:400 24px ${body};color:#5D6C80">${new Date().toLocaleDateString(S.lang === "th" ? "th-TH" : "en-US", { year: "numeric", month: "short", day: "numeric" })}</div>
+        </div>
       </div>
     </div>`;
   }
@@ -469,6 +492,20 @@
     el.innerHTML = storyHTML(S.report);
     document.body.appendChild(el);
     try {
+      // auto-fit: measure the REAL rendered height — if content exceeds the frame
+      // (long Thai names, any locale, any future edit), scale it down uniformly.
+      const inner = el.querySelector(".sc-inner");
+      if (inner) {
+        const avail = inner.clientHeight;   // while height:100%
+        const need = inner.scrollHeight;
+        if (need > avail) {
+          const k = avail / need;
+          inner.style.height = "auto";
+          inner.style.width = (100 / k) + "%";
+          inner.style.transform = `scale(${k})`;
+          inner.style.transformOrigin = "top left";
+        }
+      }
       return await html2canvas(el, {
         backgroundColor: "#0B1220", scale: 1, useCORS: true, logging: false,
         width: 1080, height: 1920, windowWidth: 1200, windowHeight: 2100,
@@ -794,31 +831,6 @@
     document.body.appendChild(el);
   }
 
-  /* ═══════════════════ KEYBOARD CONTROLS (computers) ═══════════════════
-     Trials: ← / < picks the left answer, → / > the right one — the handler
-     clicks the very same button a mouse would, so recording (incl. RT) is
-     identical. Enter = continue, but ONLY on single-button screens (consent /
-     quit-confirm / report are multi-button → ignored, no accidental consent).
-     Phones never see the hints. */
-  const KEY_LEFT = ["ArrowLeft", "<", ","], KEY_RIGHT = ["ArrowRight", ">", "."];
-  function setupKeyboardControls() {
-    if (window.__kbCtl) return;
-    window.__kbCtl = true;
-    document.addEventListener("keydown", (e) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.body.classList.contains("trial-mode")) {
-        const isL = KEY_LEFT.includes(e.key), isR = KEY_RIGHT.includes(e.key);
-        if (!isL && !isR) return;
-        const btns = document.querySelectorAll("#jspsych-html-button-response-stripe button");
-        if (btns.length >= 2) { e.preventDefault(); btns[isL ? 0 : btns.length - 1].click(); }
-      } else if (e.key === "Enter") {
-        const visible = [...document.querySelectorAll("#jspsych-content .jspsych-btn, .jspsych-content .jspsych-btn")]
-          .filter((b) => b.offsetParent !== null);
-        if (visible.length === 1) { e.preventDefault(); visible[0].click(); }
-      }
-    });
-  }
-  const keyHint = () => deviceType() === "computer" ? `<div class="key-hint">⌨ ${T("key_hint")}</div>` : "";
 
   /* ═══════════════════ STARTUP ═══════════════════ */
   async function startup() {
@@ -827,7 +839,6 @@
     // audio unlock on the FIRST user tap (mobile autoplay rules) — one-time
     const unlockAudio = () => { SoundFX.init(); MusicFX.unlock(); document.removeEventListener("click", unlockAudio); };
     document.addEventListener("click", unlockAudio);
-    setupKeyboardControls();
     const ctx = loadCtx();
     const last = loadLast();
     if (!ctx || !ctx.sid) {
@@ -944,6 +955,8 @@
           <ul>
             <li><b>+100</b><span>${T("dp_rules_1")}</span></li>
             <li><b>+10</b><span>${T("dp_rules_2")}</span></li>
+            <li><b>+30</b><span>${T("dp_rules_5")}</span></li>
+            <li><b>+100</b><span>${T("dp_rules_6")}</span></li>
             <li><b>+200</b><span>${T("dp_rules_3")}</span></li>
             <li><b>+300</b><span>${T("dp_rules_4")}</span></li>
           </ul>
@@ -954,7 +967,8 @@
       on_load: () => { scrollTop(); SoundFX.play("typewriter"); },
     };
     const years = [];
-    for (let y = 2012; y >= 1900; y--) years.push(`<option value="${y}">${S.lang === "th" ? (y + 543) + " (ค.ศ. " + y + ")" : y}</option>`);
+    // cohorts under study: Gen X (1965) → Gen Z (2012) — no "other" range
+    for (let y = 2012; y >= 1965; y--) years.push(`<option value="${y}">${S.lang === "th" ? (y + 543) + " (ค.ศ. " + y + ")" : y}</option>`);
     const demographics = {
       type: jsPsychSurveyHtmlForm,
       button_label: () => T("continue"),
@@ -967,20 +981,25 @@
         <p><label>${T("alias_label")}<br>
           <input type="text" name="alias" required maxlength="16" autocomplete="off" spellcheck="false"
                  pattern="[\\w\\u0E00-\\u0E7F ]{3,16}" title="${T("alias_err")}"></label></p>
-        <p class="form-error" id="alias-status"></p></div>`,
+        <p class="form-status busy" id="alias-status"></p></div>`,
       on_load: () => {
         const input = document.querySelector('input[name="alias"]');
         const status = document.getElementById("alias-status");
+        const setStatus = (cls, key, force) => {
+          status.className = "form-status " + cls;
+          status.textContent = (force || input.value.trim()) ? T(key) : "";
+        };
         let timer = null;
         input?.addEventListener("input", () => {
           clearTimeout(timer);
           const v = input.value.trim();
-          if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { status.textContent = v ? T("alias_err") : ""; return; }
-          status.textContent = T("alias_checking");
+          if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err", !!v); return; }
+          setStatus("busy", "alias_checking", true);
           timer = setTimeout(async () => {
             try {
               const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
-              status.textContent = r && r.available ? T("alias_ok") : T("alias_taken");
+              if (r && r.available) setStatus("ok", "alias_ok", true);
+              else setStatus("err", "alias_taken", true);
             } catch { status.textContent = ""; }
           }, 400);
         });
@@ -1033,18 +1052,19 @@
   function renameScreen(render) {
     render(`<div class="card"><h2>${T("alias_h")}</h2><p>${T("alias_taken")}</p>
       <p><label>${T("alias_label")}<br><input type="text" id="rename" maxlength="16" value="${S.alias}"></label></p>
-      <p class="form-error" id="rename-status"></p>
+      <p class="form-status busy" id="rename-status"></p>
       <button class="jspsych-btn" id="rename-go">${T("continue")}</button></div>`);
     const input = document.getElementById("rename");
     input.focus();
+    const status = document.getElementById("rename-status");
+    const setStatus = (cls, key) => { status.className = "form-status " + cls; status.textContent = T(key); };
     document.getElementById("rename-go").onclick = async () => {
       const v = input.value.trim();
-      const status = document.getElementById("rename-status");
-      if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { status.textContent = T("alias_err"); return; }
-      status.textContent = T("alias_checking");
+      if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err"); return; }
+      setStatus("busy", "alias_checking");
       try {
         const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
-        if (!r.available) { status.textContent = T("alias_taken"); return; }
+        if (!r.available) { setStatus("err", "alias_taken"); return; }
       } catch {}
       S.alias = v; prepareScreen();
     };
@@ -1111,7 +1131,7 @@
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
-          <div class="q-line">${T("q_which")}</div>${keyHint()}`,
+          <div class="q-line">${T("q_which")}</div>`,
         choices: pPair.ai_side === "left" ? [img(pPair.ai.file), img(pPair.real.file)] : [img(pPair.real.file), img(pPair.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: () => { scrollTop(); },
@@ -1127,7 +1147,7 @@
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
-          <div class="q-line">${T("q_is_ai")}</div>${keyHint()}<img class="stim-single" src="${img(pSingle.file)}">`,
+          <div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${img(pSingle.file)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: () => { scrollTop(); },
         on_finish: (d) => {
@@ -1188,7 +1208,7 @@
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `${trialHeader(T("case1_tag"), i + 1, 12)}
-                         <div class="q-line">${T("q_which")}</div>${keyHint()}`,
+                         <div class="q-line">${T("q_which")}</div>`,
         choices: t.ai_side === "left" ? [img(t.ai.file), img(t.real.file)] : [img(t.real.file), img(t.ai.file)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: showQuit,
@@ -1256,7 +1276,7 @@
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `${trialHeader(T("case2_tag"), i + 1, 24)}
-                         <div class="q-line">${T("q_is_ai")}</div>${keyHint()}
+                         <div class="q-line">${T("q_is_ai")}</div>
                          <img class="stim-single" src="${img(t.file)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: showQuit,

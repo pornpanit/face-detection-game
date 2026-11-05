@@ -4,6 +4,46 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-05 00:XX — Session 25: Inv-2 scoring v3 (milestones 3,5,7,11,15,21 + perfect bonus), Thai copy refinement, story image fixes, keyboard removed
+
+### Investigation-2 scoring v3 (owner-confirmed +30 each)
+- Inv 1 (unchanged): +10/consecutive, +30 at 3 and 5. Max streak bonus 170.
+- Inv 2 (new): +10/consecutive, **+30 at 3, 5, 7, 11, 15, 21**, **+100 perfect 24/24**.
+  Max streak bonus 510 (probe-verified). Toasts fire at each Inv-2 milestone.
+- Applied in score.php + leaderboard.php (round-aware islands SQL); board/report in sync.
+- **Maximum total DP: 4,980** (Inv1 1,570 + Inv2 3,110 + mission 300).
+- Briefing rules now show all 6 scoring lines (TH/EN).
+
+### Thai copy refinement (owner review)
+- Welcome story rewritten (3 short lines, better flow); briefing tightened;
+  Case 1/2 stories, Inv-1 done, Case Closed split into story-line + task-line (via <br>);
+  EN equivalents updated in parallel.
+
+### Story image (IG 1080×1920)
+- Title + player name switched to Kanit bold + letter-spacing (was hard-to-read
+  typewriter font). Auto-fit scaling added (if content ever exceeds 1920px, it
+  scales down uniformly — overflow now structurally impossible). Stamp repositioned
+  to in-flow below title (was overlapping the header text).
+
+### Audio: gapless WebAudio music engine
+- Music tracks decode into AudioBuffers; looping via BufferSource is sample-accurate
+  (no MP3 re-seam delay on the report page). Fades + ducking via gain node.
+- Report soundtrack now loops continuously.
+
+### Other fixes
+- Report music loops (was cutting off); QR stays on ngrok (owner choice) with ?v=1
+  cache-busting; prize panel added to live.html booth screen (placeholder text);
+- UNDERSTOOD button pinned to viewport bottom on tall single-button screens (phones);
+- Alias availability status color-coded (green=available, red=taken, gray=checking);
+- Birth year restricted to 1965–2012 (Gen X → Gen Z, server-validated);
+- Complete soundtrack loops on the report page;
+- **Keyboard controls REMOVED** (owner decision after testing — ←/→/Enter, hints,
+  CSS, strings, and the handler function all deleted).
+
+### Verified
+- node --check + php -l clean (5 PHP files); e2e 9/9; scoring probes pass;
+  pages 200 (assets v27).
+
 ## 2026-11-04 15:0X — Session 24: audio hardening, IG-story save, looping report music, keyboard controls
 
 ### Audio reliability (user-reported: dropped SFX, no game music, report sting cut short)

@@ -17,7 +17,7 @@ try {
             FROM trials t JOIN eligible e ON e.session_id = t.session_id
             WHERE t.round IN ('1','2')
          ), islands AS (
-            SELECT session_id, COUNT(*) AS len FROM (
+            SELECT session_id, round AS rnd, COUNT(*) AS len FROM (
                 SELECT session_id, round, correct, rn,
                        rn - ROW_NUMBER() OVER (PARTITION BY session_id, round, correct ORDER BY rn) AS isl
                 FROM ordered
@@ -25,19 +25,29 @@ try {
             GROUP BY session_id, round, isl
          ), bonuses AS (
             SELECT session_id,
-                   SUM(10 * GREATEST(len - 1, 0)
-                       + CASE WHEN len >= 3 THEN 30 ELSE 0 END
-                       + CASE WHEN len >= 5 THEN 30 ELSE 0 END) AS bonus,
-                   MAX(len) AS best
+                   SUM(CASE WHEN rnd = '1'
+                       THEN 10 * GREATEST(len - 1, 0)
+                            + CASE WHEN len >= 3 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 5 THEN 30 ELSE 0 END
+                       ELSE 10 * GREATEST(len - 1, 0)
+                            + CASE WHEN len >= 3 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 5 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 7 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 11 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 15 THEN 30 ELSE 0 END
+                            + CASE WHEN len >= 21 THEN 30 ELSE 0 END
+                   END) AS bonus,
+                   MAX(len) AS best,
+                   MAX(CASE WHEN rnd = '2' AND len = 24 THEN 1 ELSE 0 END) AS p24
             FROM islands GROUP BY session_id
          )
          SELECT e.alias AS alias,
                 ROUND(100.0 * SUM(t.correct) / COUNT(t.id)) AS percent,
-                SUM(t.correct) * 100 + 700 + COALESCE(b.bonus, 0) AS dp
+                SUM(t.correct) * 100 + 700 + COALESCE(b.bonus, 0) + COALESCE(b.p24, 0) * 100 AS dp
          FROM eligible e
          JOIN trials t ON t.session_id = e.session_id AND t.round IN ('1','2')
          LEFT JOIN bonuses b ON b.session_id = e.session_id
-         GROUP BY e.session_id, e.alias, b.bonus, b.best
+         GROUP BY e.session_id, e.alias, b.bonus, b.p24, b.best
          HAVING COUNT(t.id) >= 30
          ORDER BY dp DESC, COALESCE(b.best, 0) DESC, percent DESC, MAX(t.created_at) ASC
          LIMIT 200")->fetchAll();
