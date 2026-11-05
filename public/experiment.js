@@ -699,12 +699,26 @@
   const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
   const GFX_FILES = ["detective.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png"];
 
-  /* static trial header: case tag + DP chip + evidence counter + instant progress bar
+  /* step indicator: ● CASE 001 ──── ○ CASE 002 (or ✓ for done) — static, no animation */
+  function stepIndicator(currentCase) {
+    const done1 = currentCase === "case2_tag";
+    const c1 = done1 ? "✓" : "●";
+    const c1cls = done1 ? "si-done" : "si-active";
+    const c2cls = done1 ? "si-active" : "si-idle";
+    return `<div class="step-ind" aria-hidden="true">
+      <span class="si ${c1cls}">${c1} CASE 001</span>
+      <span class="si-line"></span>
+      <span class="si ${c2cls}">● CASE 002</span>
+    </div>`;
+  }
+
+  /* static trial header: step indicator + case tag + evidence counter + instant progress bar
      (no animation inside the RT window — width is set inline at trial start, CSS adds no
      transition; the DP value only changes at transition screens, never during trials) */
   function trialHeader(caseTag, n, total) {
     const pct = Math.max(0, Math.min(100, Math.round(100 * (n - 1) / total)));
-    return `<div class="trial-top">
+    return `${stepIndicator(caseTag)}
+      <div class="trial-top">
         <span class="case-mini">${caseTag}</span>
         ${SHOW_DP_MILESTONES ? `<span class="dp-chip">${T("dp_chip")} ${S.dpDisplay.toLocaleString()}</span>` : ``}
         <span class="ev-count">${fmt(T("evidence_n"), { n, total })}</span>
@@ -1246,18 +1260,17 @@
         type: jsPsychHtmlButtonResponse,
         stimulus: () => `<div class="card case-intro">
           <div class="case-tag">${T("welcome_sub")}</div>
-          <div class="done-head">
-            <span class="case-folder">${gfx("detectivebadge.png", "gfx-badge")}</span>
-            <div><h2>${T("inv1_done_h")}</h2></div>
-          </div>
-          <div class="ms100-banner">
-            <b>${T("ach100")}</b>
-            <span>${T("ach100_m")}</span>
+          <div class="done-banner">
+            <div class="done-check">✓</div>
+            <h2>${T("inv1_done_h")}</h2>
           </div>
           <p>${T("inv1_done_p1")}</p>
           ${evidenceChips(4, T("evidence_collected"))}
           <div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
-          <p class="hint">${T("inv1_done_p2")}</p>
+          <div class="next-case-callout">
+            <b>🚨 ${T("case2_tag")}</b>
+            <span>${T("inv1_done_p2")}</span>
+          </div>
           <p class="enc-line">${T("enc_half")}</p>
         </div>`,
         choices: [() => T("next_case")],

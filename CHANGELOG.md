@@ -4,6 +4,33 @@ Every change to the system, newest first. Dates are when the work was done.
 
 ---
 
+## 2026-11-05 14:XX — Session 26: investigation transition clarity, live board polish, admin AJAX, docs
+
+### Investigation transition clarity (user-reported: players confused between cases)
+- **Step indicator** on every trial screen: ● CASE 001 ──── ○ CASE 002
+  (filled dot = current, ✓ = completed, dim = upcoming). Players always know
+  which case they're in and whether they've finished one.
+- **Stronger Inv-1 completion screen**: big green ✓ banner ("คดีที่ 1 เสร็จสมบูรณ์"),
+  gold callout box announcing Case 002 ("🚨 แฟ้มคดี 002") with the bridge story.
+  Replaces the old badge+text layout that was easy to tap through without reading.
+
+### Live board (booth screen)
+- Champion (#1) card converted to a **horizontal row** on all screen sizes
+  (medal | name | score inline) — no longer dominates the page.
+- Responsive overhaul: all sizes use clamp() with readable minimums; notebook
+  compresses hero + 1-col ranks; phone stacks vertically with phone-mock hidden,
+  2×2 stats grid, scrollable. Bigger TOP DETECTIVES header + more top padding.
+
+### Admin dashboard
+- Sessions table pagination + hide/show are now **AJAX** (in-place swap, no page
+  reload, no scroll jump). Browser back/forward works via history.pushState.
+- Pagination shows all sessions (20/page with prev/next).
+- Codename continue button **locks** when the name is taken/invalid (starts
+  disabled, unlocks only on green ✓). Applied to signup + rename screens.
+
+### Verified
+- node --check + php -l + e2e 9/9; live/index 200 (assets v28).
+
 ## 2026-11-05 00:XX — Session 25: Inv-2 scoring v3 (milestones 3,5,7,11,15,21 + perfect bonus), Thai copy refinement, story image fixes, keyboard removed
 
 ### Investigation-2 scoring v3 (owner-confirmed +30 each)
