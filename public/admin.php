@@ -56,6 +56,39 @@ $trialsAll = $one("SELECT COUNT(*) n, ROUND(AVG(rt_ms)) avg_rt, ROUND(100*AVG(co
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.is_test=0 AND t.round IN ('1','2')");
 
+// Prize eligibility: players who scored ≥3,700 DP (same formula as leaderboard)
+$prizeEligible = (int) $db->query("
+    WITH eligible AS (
+        SELECT s.session_id FROM sessions s
+        WHERE s.alias IS NOT NULL AND s.completed = 1 AND s.is_test = 0
+    ), ordered AS (
+        SELECT t.session_id, t.round, t.correct,
+               ROW_NUMBER() OVER (PARTITION BY t.session_id, t.round ORDER BY t.trial_index) AS rn
+        FROM trials t JOIN eligible e ON e.session_id = t.session_id
+        WHERE t.round IN ('1','2')
+    ), islands AS (
+        SELECT session_id, round AS rnd, COUNT(*) AS len FROM (
+            SELECT session_id, round, correct, rn,
+                   rn - ROW_NUMBER() OVER (PARTITION BY session_id, round, correct ORDER BY rn) AS isl
+            FROM ordered
+        ) x WHERE correct = 1
+        GROUP BY session_id, round, isl
+    ), bonuses AS (
+        SELECT session_id,
+               SUM(5 * GREATEST(len-1, 0)
+                   + 50 * LEAST(CASE WHEN rnd='1' THEN 4 ELSE 6 END, LEN/3)
+                   + CASE WHEN rnd='1' AND len=12 THEN 100 ELSE 0 END
+                   + CASE WHEN rnd='2' AND len=24 THEN 100 ELSE 0 END
+               ) AS bonus
+        FROM islands GROUP BY session_id
+    )
+    SELECT COUNT(*) FROM (
+        SELECT (SELECT SUM(t.correct) FROM trials t WHERE t.session_id = e.session_id AND t.round IN ('1','2')) * 100
+               + 530 + COALESCE(b.bonus, 0) AS dp
+        FROM eligible e LEFT JOIN bonuses b ON b.session_id = e.session_id
+    ) scores WHERE dp >= 3700
+")->fetchColumn();
+
 /* ═══ AUDIENCE ═══ */
 $byCohort = $one("SELECT cohort, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY cohort ORDER BY cohort");
 $byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'Non-binary/other' END g,
@@ -210,14 +243,6 @@ for ($q = 1; $q <= 8; $q++) {
         WHERE consent=1 AND is_test=0 AND familiarity_$q IS NOT NULL GROUP BY familiarity_$q ORDER BY familiarity_$q");
     $surveyData[$q] = $rows;
 }
-
-/* ═══ PRIZE DRAW ENTRIES (separate database, isolated credentials) ═══ */
-$prizeCount = 0; $prizeRows = []; $prizeErr = null;
-try {
-    $pdb = db_prize();
-    $prizeCount = (int) $pdb->query("SELECT COUNT(*) FROM prize_contacts")->fetchColumn();
-    $prizeRows = $pdb->query("SELECT alias, contact, created_at FROM prize_contacts ORDER BY created_at DESC LIMIT 50")->fetchAll();
-} catch (PDOException $e) { $prizeErr = 'prize database unavailable'; }
 
 /* ═══ RECENT SESSIONS (paginated) ═══ */
 $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -391,6 +416,7 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
   <div class="kpi"><b><?= h($tot['consented']) ?></b><span>consented</span></div>
   <div class="kpi"><b><?= h($trialsAll[0]['pct_correct'] ?? 0) ?>%</b><span>accuracy</span></div>
   <div class="kpi"><b><?= h($trialsAll[0]['avg_rt'] ?? 0) ?>ms</b><span>mean RT</span></div>
+  <div class="kpi" style="border-color:var(--gold)"><b style="color:var(--gold)">🏆 <?= $prizeEligible ?></b><span>prize eligible (3,700+)</span></div>
   <div class="kpi warn"><b><?= h($tot['test_hidden']) ?></b><span>🧪 hidden</span></div>
 </div>
 
@@ -674,26 +700,6 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
   <?php endif; ?>
 </div>
 </div><!-- /sessions-section -->
-
-<!-- ═══ PRIZE DRAW ENTRIES ═══ -->
-<h2 class="sec">Prize draw entries <span class="tag">(separate database · never joined to research data)</span></h2>
-<div class="card">
-  <?php if ($prizeErr): ?>
-    <p style="font-size:.85rem;color:var(--bad)"><?= h($prizeErr) ?></p>
-  <?php else: ?>
-    <p style="font-size:.85rem;color:var(--muted);margin-bottom:6px"><?= $prizeCount ?> registered · newest 50 shown</p>
-    <a class="dl" href="api/export.php?type=prize">⬇ prize_entries.csv</a>
-    <?php if ($prizeRows): ?>
-    <div class="tbl-wrap" style="margin-top:12px"><table>
-    <thead><tr><th>#</th><th>codename</th><th>contact</th><th>registered</th></tr></thead>
-    <tbody>
-    <?php $i = $prizeCount - count($prizeRows) + 1; foreach (array_reverse($prizeRows) as $p): ?>
-    <tr><td><?= $i++ ?></td><td><b><?= h($p['alias']) ?></b></td><td><?= h($p['contact']) ?></td><td><?= h($p['created_at']) ?></td></tr>
-    <?php endforeach; ?>
-    </tbody></table></div>
-    <?php endif; ?>
-  <?php endif; ?>
-</div>
 
 <footer>Research data lives in PostgreSQL on the lab PC — full-table exports via psql/pg_dump (see RUNBOOK) · prize contacts isolated in a separate database</footer>
 </div>
