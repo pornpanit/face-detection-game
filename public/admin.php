@@ -375,6 +375,9 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
 <header class="top"><div class="wrap brand">
   <img src="assets/icon.png" alt="">
   <div><h1>AI Detective — Research Dashboard</h1><div class="sub">auto-refresh 60s · excludes 🧪 test sessions</div></div>
+  <?php if (($_SERVER['SERVER_PORT'] ?? '') === '8090'): ?>
+    <span style="padding:4px 14px;background:#e8534a;color:#fff;font-weight:800;border-radius:6px;font-size:.78rem">⚠️ DEV DATABASE</span>
+  <?php endif; ?>
   <span class="livepill"><i></i>LIVE EVENT VIEW</span>
 </div></header>
 
