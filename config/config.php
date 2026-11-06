@@ -11,11 +11,6 @@ return [
         'user' => getenv('RESEARCH_DB_USER') ?: ($local['research_db']['user'] ?? 'facedetect'),
         'pass' => getenv('RESEARCH_DB_PASS') ?: ($local['research_db']['password'] ?? ''),
     ],
-    'prize' => [
-        'dsn'  => 'pgsql:host=127.0.0.1;port=5432;dbname=facedetect_prize',
-        'user' => getenv('PRIZE_DB_USER') ?: ($local['prize_db']['user'] ?? 'prize_admin'),
-        'pass' => getenv('PRIZE_DB_PASS') ?: ($local['prize_db']['password'] ?? ''),
-    ],
     'manifest' => dirname(__DIR__) . '/public/assets/pool_manifest.csv',
     'window_minutes' => 30,
     'admin_pw' => getenv('ADMIN_PW') ?: ($local['admin_pw'] ?? 'adminlocal'),

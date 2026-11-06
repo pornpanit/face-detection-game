@@ -33,22 +33,6 @@ $queries = [
                  GROUP BY t.session_id, t.round, t.image_type
                  ORDER BY t.session_id, t.round, t.image_type",
 ];
-if ($type === 'prize') {
-    // Prize contacts (separate DB) — for the researcher's prize draw only.
-    header('Content-Type: text/csv; charset=utf-8');
-    header("Content-Disposition: attachment; filename=\"prize_entries.csv\"");
-    $db = db_prize();
-    $out = fopen('php://output', 'w');
-    $rows = $db->query("SELECT alias, contact, created_at FROM prize_contacts ORDER BY created_at");
-    $first = true;
-    foreach ($rows as $r) {
-        if ($first) { fputcsv($out, array_keys($r)); $first = false; }
-        fputcsv($out, $r);
-    }
-    fclose($out);
-    exit;
-}
-
 if (!isset($queries[$type])) exit('unknown type');
 
 header('Content-Type: text/csv; charset=utf-8');

@@ -14,7 +14,6 @@ function cfg(): array {
         'user' => getenv("{$p}_USER"), 'pass' => getenv("{$p}_PASS")];
     $c = [
         'research' => $mk('RESEARCH_DB'),
-        'prize' => $mk('PRIZE_DB'),
         'manifest' => getenv('MANIFEST_PATH') ?: __DIR__ . '/../assets/pool_manifest.csv',
         'window_minutes' => (int) (getenv('WINDOW_MINUTES') ?: 30),
         'admin_pw' => getenv('ADMIN_PW') ?: 'adminlocal',
@@ -24,16 +23,6 @@ function cfg(): array {
 
 function db_research(): PDO {
     $c = cfg()['research'];
-    $pdo = new PDO($c['dsn'], $c['user'], $c['pass'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-    $pdo->exec("SET TIME ZONE 'Asia/Bangkok'");
-    return $pdo;
-}
-
-function db_prize(): PDO {
-    $c = cfg()['prize'];
     $pdo = new PDO($c['dsn'], $c['user'], $c['pass'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

@@ -32,3 +32,6 @@ data/pipeline/
 # agent config — local only
 .opencode/
 openspec/
+
+# deploy marker — production runtime artifact (written by deploy.sh, never commit)
+public/api/version.json
