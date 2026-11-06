@@ -104,16 +104,24 @@
     .hero-qr b { font-size: clamp(.75rem, 2vmin, 1.1rem); color: var(--paper); text-align: center; }
     .hero-qr span { font-size: clamp(.65rem, 1.6vmin, .9rem); color: var(--muted); text-align: center; }
 
-    .prize-panel {
-      display: flex; flex-direction: column; align-items: center; gap: .4vmin;
-      background: linear-gradient(160deg, rgba(229,185,92,.14), rgba(229,185,92,.04));
-      border: 2px solid rgba(229,185,92,.55); border-radius: 2vmin;
-      padding: 1.4vmin 2vmin; max-width: 100%;
+    /* prize banner — animated gold bar across the hero */
+    .prize-banner {
+      flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 1.5vmin;
+      background: linear-gradient(135deg, rgba(229,185,92,.18), rgba(229,185,92,.06), rgba(229,185,92,.18));
+      border: 3px solid rgba(229,185,92,.6); border-radius: 2vmin;
+      padding: 1.6vmin 3vmin; animation: prize-glow 2.5s ease-in-out infinite;
     }
-    .prize-panel .pz-h { font-family: var(--display); font-size: clamp(.9rem, 2.4vmin, 1.3rem);
-      color: var(--gold); letter-spacing: .05em; }
-    .prize-panel .pz-sub { font-size: clamp(.65rem, 1.5vmin, .85rem); color: var(--muted);
-      text-align: center; line-height: 1.5; }
+    @keyframes prize-glow {
+      0%, 100% { box-shadow: 0 0 3vmin rgba(229,185,92,.25); border-color: rgba(229,185,92,.5); }
+      50% { box-shadow: 0 0 6vmin rgba(229,185,92,.5); border-color: var(--gold); }
+    }
+    .prize-banner .pz-icon { font-size: clamp(1.4rem, 4vmin, 2.2rem); animation: prize-bounce 1.8s ease-in-out infinite; }
+    @keyframes prize-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-.5vmin); } }
+    .prize-banner .pz-text {
+      font-family: var(--kanit); font-weight: 800;
+      font-size: clamp(.95rem, 2.8vmin, 1.6rem); color: var(--gold);
+      text-shadow: 0 0 2vmin rgba(229,185,92,.3);
+    }
 
     /* ═══ STATS ═══ */
     .stats { display: flex; justify-content: center; gap: 3vw; margin: .6vh 0 .3vh; flex-wrap: wrap; }
@@ -213,9 +221,8 @@
       .hero-qr img { width: min(52vw, 240px); }
       .hero-qr b { font-size: .95rem; }
       .hero-qr span { font-size: .8rem; }
-      .prize-panel { padding: 2vmin; }
-      .prize-panel .pz-h { font-size: 1.1rem; }
-      .prize-panel .pz-sub { font-size: .8rem; }
+      .prize-banner { padding: 12px 16px; }
+      .prize-banner .pz-text { font-size: .95rem; white-space: normal; text-align: center; }
 
       .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 4vw; }
       .stat { min-width: unset; }
@@ -289,10 +296,11 @@
         <b>Scan to play! · สแกนเพื่อเริ่มเล่น</b>
         <span>เล่นบนมือถือของคุณ · play on your own phone</span>
       </div>
-      <div class="prize-panel">
-        <div class="pz-h">🎁 รางวัล · PRIZES</div>
-        <div class="pz-sub" style="color:var(--gold);font-weight:700;font-size:clamp(.75rem,1.8vmin,1rem)">คะแนน 3,700+ DP รับรางวัล!<br>Score 3,700+ DP to win a prize!</div>
-      </div>
+    <div class="prize-banner">
+      <span class="pz-icon">🎁</span>
+      <span class="pz-text">คะแนน 3,700+ DP รับรางวัล! · Score 3,700+ DP to win a prize!</span>
+      <span class="pz-icon">🎁</span>
+    </div>
     </div>
   </div>
 

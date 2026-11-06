@@ -42,7 +42,7 @@
   const outboxKey = "aidtect_outbox";
   const lastKey = "aidtect_last";   // survives session cleanup — powers "view report" + leaderboard highlight
   const S = { lang: null, session: null, plan: null, quitRequest: false, consentVal: 0,
-              birth_year: 0, gender: "", alias: "", jp: null, bgLoad: null, bgDone: false, prizeJoin: false,
+              birth_year: 0, gender: "", alias: "", jp: null, bgLoad: null, bgDone: false,
               dpDisplay: 0, retryTrial: false };
 
   /* DP-at-milestones kill switch: mid-game score reveals are OFF (research-strict).
@@ -1411,44 +1411,7 @@
     timeline.push(svNode("q7", null, "opt_freq5", (i) => i, "q6"));
     timeline.push(svNode("q8", 5, "opt_fam5", (i) => i + 1, null, true));
 
-    // ── prize ── (before score card — score card is the final reward)
-    // SHOW_PRIZE = false: prize screens are hidden (set true to re-enable)
-    const SHOW_PRIZE = false;
-    timeline.push({
-      timeline: [{
-        type: jsPsychHtmlButtonResponse,
-        stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-          <h2>${T("prize_h")}</h2><p>${T("prize_sub")}</p>
-          <p class="hint">${fmt(T("prize_alias_note"), { a: S.alias })}</p></div>`,
-        choices: [() => T("prize_join"), () => T("prize_skip")],
-        on_load: scrollTop,
-        on_finish: (d) => { S.prizeJoin = d.response === 0; },
-      }],
-      conditional_function: () => SHOW_PRIZE === true,
-    });
-    timeline.push({
-      timeline: [{
-        type: jsPsychSurveyHtmlForm,
-        button_label: () => T("prize_join"),
-        html: () => `<div class="card"><h2>${T("prize_h")}</h2>
-          <p class="hint">${fmt(T("prize_alias_note"), { a: S.alias })}</p>
-          <p><label>${T("prize_contact")}<br><input type="text" name="contact" required maxlength="250"></label></p>
-          <div style="text-align:center;margin-top:10px">
-            <button class="jspsych-btn jspsych-btn--secondary" id="prize-back" type="button">← ${T("prize_skip")}</button>
-          </div></div>`,
-        on_load: () => {
-          document.getElementById("prize-back").onclick = () => {
-            S.prizeJoin = false;
-            S.jp?.finishTrial();
-          };
-        },
-        on_finish: async (d) => {
-          if (!S.prizeJoin) return;
-          try { await postJSON(`${API}/contact.php`, { alias: S.alias, contact: (d.response.contact || "").trim() }); } catch {}
-        },
-      }],
-      conditional_function: () => S.prizeJoin === true,
-    });
+    // ── prize contact flow removed (owner: not using; prizes given manually at booth) ──
 
     // ── FINAL INVESTIGATION REPORT — the reward moment (every number comes from the server) ──
     timeline.push({
