@@ -674,14 +674,6 @@
       <path d="M23 15 h9 M23 19 h5" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>
     </svg>`;
   }
-  function svgFolder(s = 22, dim = false) {
-    const c = dim ? "#5A6B80" : ACCENT, g = dim ? "#44546A" : GOLD;
-    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"
-            fill="${dim ? "rgba(90,107,128,.12)" : "rgba(77,163,255,.16)"}" stroke="${c}" stroke-width="1.6"/>
-      <path d="M7 12h10M7 15h7" stroke="${g}" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>`;
-  }
   /* neutral silhouette face card — illustrative only, never a real stimulus, no detection cues */
   function svgFaceCard(hl = false) {
     const ring = hl ? ACCENT : LINE;
@@ -706,7 +698,7 @@
   }
   /* decorative PNG art (assets/gfx) — preloaded with the stimulus set */
   const gfx = (f, cls = "") => `<img class="gfx ${cls}" src="${ASSETS}/gfx/${f}" alt="">`;
-  const GFX_FILES = ["detective.png", "detective2.png", "topsecretdocument.png", "file.png", "fingerprint.png", "detectivebadge.png"];
+  const GFX_FILES = ["detective.png", "detective2.png", "topsecretdocument.png", "file.png", "detectivebadge.png"];
 
   /* step indicator: ● CASE 001 ──── ○ CASE 002 (or ✓ for done) — static, no animation */
   function stepIndicator(currentCase) {
@@ -734,14 +726,6 @@
       </div>
       <div class="ev-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`;
   }
-  function evidenceChips(count, label) {
-    let chips = "";
-    for (let i = 1; i <= count; i++) {
-      chips += `<div class="ev-chip">${gfx("fingerprint.png", "gfx-chip")}<span>0${i}</span></div>`;
-    }
-    return `<div class="ev-chips-wrap"><div class="ev-chips-label">${svgFolder(16)} ${label}</div><div class="ev-chips">${chips}</div></div>`;
-  }
-
   /* ═══════════════════ PERSISTENCE LAYER ═══════════════════ */
   async function postJSON(url, body, attempts = 3) {
     for (let i = 1; i <= attempts; i++) {
@@ -1273,7 +1257,6 @@
             <h2>${T("inv1_done_h")}</h2>
           </div>
           <p>${T("inv1_done_p1")}</p>
-          ${evidenceChips(4, T("evidence_collected"))}
           <div class="dp-block ms-dp" id="ms1-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
           <div class="next-case-callout">
             <b>🚨 ${T("case2_tag")}</b>
@@ -1342,7 +1325,6 @@
             <span>${T("ach100_m")}</span>
           </div>
           <p>${T("case_closed_p")}</p>
-          ${evidenceChips(8, T("evidence_collected"))}
           <div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
         </div>`,
         choices: [() => T("case_closed_btn")],

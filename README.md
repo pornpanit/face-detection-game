@@ -72,8 +72,15 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 | `public/` | Game (`experiment.js`, `strings.js`, `css/`), API (`api/`, PHP), admin, leaderboard, LIVE board, assets (faces/fonts/music/gfx) |
 | `scripts/` | Stimulus pipeline (`build_event_pool.py` + QA/label tools) + `e2e_session7.py` |
 | `config/` | `schema.pg.sql` + `schema.v2.pg.sql` (research), `schema.pg-prize.sql` |
-| `docs/` | `PROJECT_OVERVIEW.md` (slide source), `DATASET_REPORT.md`, `RUNBOOK.md`, `NEW_PC_SETUP.md` |
-| Root | `CHANGELOG.md` (every change, **with exact times**), `PROJECT_STATUS.md`, `design_v01…md` (historical research design) |
+| `docs/` | `RUNBOOK.md` (operations + dev setup + self-deploy), `DATABASE_SCHEMA.md`, `DATASET_REPORT.md` |
+| Root | `SPEC.md` (formal spec), `REPORT.md` (narrative), `CHANGELOG.md` (exact timestamps), `README.md` (this file), `deploy.sh` |
+
+## Current status
+
+- **Live system**: fully working, e2e 9/9, production DB clean (ready for event)
+- **Pool**: 22,751 images / 9 models (ffhq 6,791 · sg1/2/3 4,000 each · diffusion 702–870 each)
+- **Scoring**: max 5,000 DP · prize threshold 3,700 DP · one-play lock active
+- **Open items**: IRB confirmation (🔴) · event QR print (🟡) · font/music license check (🟡)
 
 ## Running it
 
@@ -85,7 +92,7 @@ python3 scripts/e2e_session7.py             # 9-check end-to-end (creates+delete
 ```
 
 Full operations (URLs, event-day checklist, restore, self-deploy):
-**[docs/RUNBOOK.md](docs/RUNBOOK.md)** · New machine: **[docs/NEW_PC_SETUP.md](docs/NEW_PC_SETUP.md)**
+**[docs/RUNBOOK.md](docs/RUNBOOK.md)** (operations + dev setup + new PC setup)
 
 **Secrets never live here** — DB credentials and the admin password stay on the
 lab PC (`secrets/` + php-fpm pool env).

@@ -250,7 +250,6 @@ h2 { font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 .gfx-head { height: 56px; }                 /* accent next to card headings */
 .gfx-file { height: 44px; }                 /* case-file folder art */
 .gfx-badge { height: 64px; }                /* completion / rank badge art */
-.gfx-chip { height: 30px; }                 /* evidence chip icon */
 .gfx-doc { height: 58px; float: right; margin: 0 0 6px 10px; opacity: .9; }
 
 /* ═══════════ TRIAL CHROME (static inside the RT window) ═══════════ */
@@ -339,21 +338,6 @@ button.pair-btn.paper-out-right { animation: paper-out-right .45s ease-in .12s f
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-/* ═══════════ EVIDENCE CHIPS ═══════════ */
-.ev-chips-wrap { margin: 12px 0; }
-.ev-chips-label {
-  display: flex; align-items: center; gap: 6px;
-  font-family: var(--terminal-font); font-size: .68rem; letter-spacing: .18em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
-}
-.ev-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ev-chip {
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  background: var(--surface2); border: 1px solid var(--line);
-  border-radius: 10px; padding: 9px 12px; min-width: 72px;
-}
-.ev-chip span { font-family: var(--font-num); font-size: .9rem; color: var(--gold); }
 
 /* ═══════════ CLOSED STAMP (case-closed art) ═══════════ */
 .stamp-wrap { position: relative; display: inline-flex; }
