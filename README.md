@@ -71,15 +71,16 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 |---|---|
 | `public/` | Game (`experiment.js`, `strings.js`, `css/`), API (`api/`, PHP), admin, leaderboard, LIVE board, assets (faces/fonts/music/gfx) |
 | `scripts/` | Stimulus pipeline (`build_event_pool.py` + QA/label tools) + `e2e_session7.py` |
-| `config/` | `schema.pg.sql` + `schema.v2.pg.sql` (research), `schema.pg-prize.sql` |
+| `config/` | `schema.pg.sql` + `schema.v2.pg.sql` (research) · `schema.pg-prize.sql` (obsolete — prize system removed) |
 | `docs/` | `RUNBOOK.md` (operations + dev setup + self-deploy), `DATABASE_SCHEMA.md`, `DATASET_REPORT.md` |
 | Root | `SPEC.md` (formal spec), `REPORT.md` (narrative), `CHANGELOG.md` (exact timestamps), `README.md` (this file), `deploy.sh` |
 
 ## Current status
 
 - **Live system**: fully working, e2e 9/9, production DB clean (ready for event)
+- **Staging flow v3**: edit `../dev-public` → test `:8090` → `./deploy.sh all` → prod (`../prod-public`, root-locked) — production only changes via deploy
 - **Pool**: 22,751 images / 9 models (ffhq 6,791 · sg1/2/3 4,000 each · diffusion 702–870 each)
-- **Scoring**: max 5,000 DP · prize threshold 3,700 DP · one-play lock active
+- **Scoring**: max 5,000 DP · prize threshold 3,700 DP (manual at booth) · replays allowed (repeat-tagged, `is_replay` in exports)
 - **Open items**: IRB confirmation (🔴) · event QR print (🟡) · font/music license check (🟡)
 
 ## Running it
@@ -87,7 +88,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 ```bash
 curl http://127.0.0.1/api/health.php        # {"ok":true}
 python3 scripts/e2e_session7.py             # 9-check end-to-end (creates+deletes own data)
-# research CSVs (admin-gated): api/export.php?type=sessions|trials|dprime|prize
+# research CSVs (admin-gated): api/export.php?type=sessions|trials|dprime
 # nightly pg_dump backups → /home/lab/face-detection/backups/
 ```
 

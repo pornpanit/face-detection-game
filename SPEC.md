@@ -48,13 +48,13 @@ Round 1 SHALL present two face images side by side asking "which face is AI?". E
 - THEN the trial is recorded as incorrect with no correctness signal shown
 
 ### Requirement: Investigation 01 Completion
-After all 12 trials of Investigation 01, the system SHALL present a completion screen with a green ✓ banner, evidence chips collected, the per-round DP subtotal, and a gold callout announcing Case File 002.
+After all 12 trials of Investigation 01, the system SHALL present a completion screen with a green ✓ banner, the per-round DP subtotal, and a gold callout announcing Case File 002.
 
 ### Requirement: Investigation 02 — Individual Evidence Analysis
 Round 2 SHALL present one face image at a time with the question "ภาพนี้เป็นภาพจริงหรือภาพที่สร้างด้วย AI?" and exactly two response options (AI-GENERATED / REAL) of equal width. The step indicator SHALL show ✓ CASE 001 ──── ● CASE 002.
 
 ### Requirement: Case Closed Screen
-After all 24 trials of Investigation 02, the system SHALL present a case-closed screen with all evidence chips and the Case 002 DP subtotal.
+After all 24 trials of Investigation 02, the system SHALL present a case-closed screen with a CLOSED-stamped folder, an achievement banner, and the Case 002 DP subtotal.
 
 ### Requirement: Fixed Round Order
 The system SHALL present Investigation 01 before Investigation 02 for every participant with no pass threshold, unlock condition, or round skipping.
@@ -137,7 +137,7 @@ The system SHALL measure response time from stimulus presentation to the partici
 Correctness SHALL be computed server-side from the stored session plan. The client SHALL NEVER receive per-trial correctness information during the experiment. The score endpoint SHALL return only aggregated counts.
 
 ### Requirement: Privacy by Architecture
-Research data (anonymous) and prize contacts SHALL be stored in separate PostgreSQL databases with separate credentials. The research database role SHALL NOT have access to the prize database and vice versa.
+Research data (anonymous) SHALL be stored in a local PostgreSQL database (`facedetect`), with an isolated clone (`facedetect_dev`) for the dev site. No prize contact data SHALL be collected — prizes are handed manually at the booth to players showing a ≥3,700 DP report.
 
 ---
 

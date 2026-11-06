@@ -1,5 +1,18 @@
 # CHANGELOG — AI Detective project
 
+## 2026-11-06 — Session 27: staging flow v3, prize removal, gender finalized, full docs overhaul
+
+- Evidence-chip sections removed from both case-completion screens (UX declutter; helper/strings/CSS/preload cleaned)
+- Gender options final: Female / Male / LGBTQ+ / Prefer not to say — stored Female/Male/LGBTQ+/Undisclosed (VARCHAR(16)-safe); admin grouping label updated
+- Fixed round-DP tiles never updating (comment ate querySelector x2 — the promised-but-missing 87f8b8f fix)
+- Alias availability check now case-insensitive (matches DB unique index on lower(alias))
+- Staging flow v3: dev-public (:8090, facedetect_dev) -> deploy.sh v3 -> prod-public (:80, root-owned/locked); repo public/ = git source of record; --dry-run, single-file mode, auto repo sync, /config/ 403
+- Prize system removed: facedetect_prize DB + prize_admin role dropped, contact.php deleted, prize code paths + pool env cleaned; prizes handed manually at booth
+- Tunnels: cloudflared-dev service added (dev :8090); ngrok pinned to single prod tunnel (free-plan same-URL bug documented); event_url.sh lists all three
+- QR workflow: make_qr.py now also syncs on-site assets/qr.png in both sites (?v=2) — on-screen QR was stale after PC restart
+- REPORT.md rewritten as complete standalone system document (game flow, scoring, architecture, DB schema, API, survey, privacy, ops)
+- Full test plan v2 designed against the current system (smoke/signup/flow/scoring/survey/boards/state-machines/staging/cross-cutting)
+
 Every change to the system, newest first. Dates are when the work was done.
 
 ---

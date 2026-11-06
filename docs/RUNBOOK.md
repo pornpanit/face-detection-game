@@ -6,188 +6,36 @@ Migration completed **2026-11-03**. Azure is no longer needed for the app or dat
 
 | Service | Purpose | Boot |
 |---|---|---|
-| nginx (port 80) | web server / reverse proxy (production) | auto ✅ |
-| nginx (port 8090) | web server (dev/testing — separate DB) | auto ✅ |
-| php8.5-fpm | PHP backend (`public/api/` + `dev-public/api/`) | auto ✅ |
-| PostgreSQL 18 (dbs: `facedetect`, `facedetect_dev`, `facedetect_prize`) | data storage | auto ✅ |
-| cloudflared-quick | public URL via Cloudflare Tunnel | auto ✅ (URL changes each restart) |
-| ngrok-static (wildlife-moisten-economic.ngrok-free.dev) | stable share/test URL | auto ✅ |
-
-## Dev vs Production
-
-| | Production (:80) | Dev (:8090) |
-|---|---|---|
-| Directory | `ai-detective-openhouse/public/` | `face-detection/dev-public/` |
-| Database | `facedetect` (real data) | `facedetect_dev` (test data) |
-| Access | Cloudflare/ngrok (players) | LAN only (`http://<IP>:8090`) |
-| Admin badge | normal | red ⚠️ DEV DATABASE |
-| Faces images | real files | symlink to prod (shared, saves 2.1 GB) |
-
-### Recreating the dev environment (if lost)
-
-```bash
-# 1. Copy production files
-cp -r ai-detective-openhouse/public/ /home/lab/face-detection/dev-public/
-
-# 2. Create dev config (points to facedetect_dev)
-cat > dev-public/config/config.php << 'CFGEOF'
-<?php
-$local = is_file('/home/lab/face-detection/secrets/db_credentials.json')
-    ? json_decode((string) file_get_contents('/home/lab/face-detection/secrets/db_credentials.json'), true) : [];
-return [
-    'research' => ['dsn' => 'pgsql:host=127.0.0.1;port=5432;dbname=facedetect_dev',
-        'user' => getenv('RESEARCH_DB_USER') ?: ($local['research_db']['user'] ?? 'facedetect'),
-        'pass' => getenv('RESEARCH_DB_PASS') ?: ($local['research_db']['password'] ?? '')],
-    'prize' => ['dsn' => 'pgsql:host=127.0.0.1;port=5432;dbname=facedetect_prize',
-        'user' => getenv('PRIZE_DB_USER') ?: ($local['prize_db']['user'] ?? 'prize_admin'),
-        'pass' => getenv('PRIZE_DB_PASS') ?: ($local['prize_db']['password'] ?? '')],
-    'manifest' => dirname(__DIR__) . '/assets/pool_manifest.csv',
-    'window_minutes' => 30,
-    'admin_pw' => getenv('ADMIN_PW') ?: ($local['admin_pw'] ?? 'adminlocal'),
-];
-CFGEOF
-
-# 3. Symlink faces (save 2.1 GB)
-rm -rf dev-public/assets/faces
-ln -s /home/lab/face-detection/ai-detective-openhouse/public/assets/faces dev-public/assets/faces
-
-# 4. Create dev database (if needed)
-sudo -u postgres psql -c "CREATE DATABASE facedetect_dev OWNER facedetect;"
-sudo -u postgres psql -d facedetect_dev -f ai-detective-openhouse/config/schema.pg.sql
-sudo -u postgres psql -d facedetect_dev -f ai-detective-openhouse/config/schema.v2.pg.sql
-sudo -u postgres psql -d facedetect_dev -c "
-  ALTER TABLE images OWNER TO facedetect;
-  ALTER TABLE sessions OWNER TO facedetect;
-  ALTER TABLE trials OWNER TO facedetect;
-  GRANT ALL ON ALL TABLES IN SCHEMA public TO facedetect;
-  GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO facedetect;"
-
-# 5. Copy production data for realistic testing (optional)
-sudo -u postgres pg_dump -d facedetect --data-only --table=sessions --table=trials | sudo -u postgres psql -d facedetect_dev
-
-# 6. nginx config already at /etc/nginx/sites-available/dev-site
-sudo nginx -t && sudo systemctl reload nginx
-
-# 7. Open firewall for LAN testing
-sudo ufw allow from 10.0.0.0/8 to any port 8090 comment "DEV site"
-```
-
-### Deploying from dev to production
-
-```bash
-cd /home/lab/face-detection/ai-detective-openhouse
-./deploy.sh all              # copy everything from dev to prod
-./deploy.sh experiment.js    # copy one file
-```
-
-**Never** rsync backwards (prod → dev). Always dev → prod.
-
-### Cleaning dev test data
-
-```bash
-sudo -u postgres psql -d facedetect_dev -c "DELETE FROM trials; DELETE FROM sessions;"
-```
-
-## Setting up on a new PC (from scratch)
-
-### 1. System packages
-```bash
-sudo apt install -y git curl unzip build-essential pigz python3-venv python3-pip \
-    php-fpm php-cli php-pgsql php-mbstring php-xml php-curl php-zip php-intl \
-    nginx postgresql postgresql-contrib
-```
-
-### 2. PostgreSQL (three databases)
-```bash
-sudo -u postgres psql <<< "CREATE ROLE facedetect LOGIN PASSWORD '...';
-                          CREATE ROLE prize_admin LOGIN PASSWORD '...';
-                          CREATE DATABASE facedetect OWNER facedetect;
-                          CREATE DATABASE facedetect_prize OWNER prize_admin;"
-# Load schemas:
-psql -h 127.0.0.1 -U facedetect -d facedetect -f config/schema.pg.sql
-psql -h 127.0.0.1 -U facedetect -d facedetect -f config/schema.v2.pg.sql
-psql -h 127.0.0.1 -U prize_admin -d facedetect_prize -f config/schema.pg-prize.sql
-```
-
-### 3. Clone the repo
-```bash
-cd ~ && git clone https://github.com/pornpanit/face-detection-game.git face-detection/ai-detective-openhouse
-cd face-detection/ai-detective-openhouse
-```
-
-### 4. Secrets
-```bash
-sudo mkdir -p ~/face-detection/secrets
-sudo nano ~/face-detection/secrets/db_credentials.json
-# Add: research_db + prize_db credentials + admin_pw
-# Set permissions: root-owned, readable by www-data only
-```
-
-### 5. PHP-FPM
-```bash
-# Add env vars to /etc/php/8.5/fpm/pool.d/www.conf:
-env[RESEARCH_DB_HOST] = 127.0.0.1
-env[RESEARCH_DB_USER] = facedetect
-env[RESEARCH_DB_PASS] = <password>
-env[PRIZE_DB_HOST] = 127.0.0.1
-env[PRIZE_DB_USER] = prize_admin
-env[PRIZE_DB_PASS] = <password>
-env[ADMIN_PW] = <admin password>
-sudo systemctl restart php8.5-fpm
-```
-
-### 6. nginx
-```bash
-sudo tee /etc/nginx/sites-available/ai-detective << 'EOF'
-server {
-    listen 80;
-    root /home/lab/face-detection/ai-detective-openhouse/public;
-    index index.html index.php;
-    location / { try_files $uri $uri/ /index.html; }
-    location ~ \.php$ {
-        include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
-    }
-}
-EOF
-sudo ln -sf /etc/nginx/sites-available/ai-detective /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-### 7. Tunnels
-```bash
-# Cloudflare quick tunnel
-cloudflared tunnel --url http://localhost:80
-# ngrok static domain
-ngrok http --domain=wildlife-moisten-economic.ngrok-free.dev 80
-```
-
-### 8. Verify
-```bash
-curl http://127.0.0.1/api/health.php        # {"ok":true}
-python3 scripts/e2e_session7.py             # 9/9 PASS
-```
-
----
+| nginx (ports 80 + 8090) | web server / reverse proxy — :80 = **prod-public**, :8090 = **dev-public** | auto ✅ |
+| php8.5-fpm | PHP backend (`public/api/`) | auto ✅ |
+| PostgreSQL 18 (dbs: `facedetect` prod, `facedetect_dev` dev) | data storage | auto ✅ |
+| cloudflared-quick | public URL via Cloudflare Tunnel (→ prod :80) | auto ✅ (URL changes each restart) |
+| cloudflared-dev | public URL for the DEV site (→ :8090, facedetect_dev data) | auto ✅ (random URL each restart) |
+| ngrok-static (wildlife-moisten-economic.ngrok-free.dev) | stable share/test URL (→ prod :80) | auto ✅ |
 
 ## URLs
 
-- **Local**: http://127.0.0.1/ (or :8090) · admin: `/admin.php` · health: `/api/health.php`
-- **LAN phones**: http://<this-PC-IP>/ (same wifi)
-- **Cloudflare tunnel** (current): `https://ntsc-clocks-generation-canvas.trycloudflare.com`
+- **Local**: http://127.0.0.1/ (prod) · http://127.0.0.1:8090/ (dev) · admin: `/admin.php` · health: `/api/health.php`
+- **LAN phones**: http://10.168.0.244/ (prod) · http://10.168.0.244:8090/ (dev) — same wifi
+- **DEV public tunnel** (test on phone from anywhere; data → facedetect_dev):
+  `sudo journalctl -u cloudflared-dev --no-pager | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1`
+- **Cloudflare tunnel — PROD** (current): `https://ntsc-clocks-generation-canvas.trycloudflare.com`
   - Find the current one after any restart:
     `sudo journalctl -u cloudflared-quick --no-pager | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1`
-- **ngrok STATIC domain (stable — share this with friends)**: `https://wildlife-moisten-economic.ngrok-free.dev`
+- **ngrok STATIC domain (stable — share this with friends)**: `https://wildlife-moisten-economic.ngrok-free.dev` (→ prod)
   - Runs as systemd service `ngrok-static` (auto-start on boot)
   - Free-plan limits: 1 GB/month transfer + first-visit "warning" page — fine for testing, NOT for the event crowd
+  - NOTE: ngrok free plan forces every tunnel onto the one static domain — do NOT add a second
+    tunnel to ngrok (tried 2026-11-06: both tunnels got the same URL). Dev uses cloudflared-dev instead.
 - **All URLs at a glance**: run `/home/lab/face-detection/event_url.sh`
 
 ## Credentials & secrets
 
 All in `/home/lab/face-detection/secrets/db_credentials.json` (root-owned readable by web server only):
 - research DB (`facedetect`, user `facedetect`) — anonymous research data
-- prize DB (`facedetect_prize`, user `prize_admin`) — prize contacts, separate by design
-- `admin_pw` — the `/admin.php` dashboard password: lives in the lab PC's secrets file + php-fpm pool env (never committed)
+- `admin_pw` — the `/admin.php` dashboard password: **`[REDACTED]`** (also set in the php-fpm pool env)
+- (prize DB removed 2026-11-06: `facedetect_prize` dropped — prize contact flow deleted;
+  admin shows only a prize-eligible KPI; prizes given manually at the booth)
 
 DB passwords are also injected into PHP via `/etc/php/8.5/fpm/pool.d/www.conf` (env vars, the
 Azure-equivalent of "app settings"). Replays are ALLOWED (one-play lock removed by design):
@@ -198,8 +46,19 @@ first-time plays. Aliases stay unique per play.
 
 - Repo: `/home/lab/face-detection/ai-detective-openhouse`, branch **`postgres-local`**
   (commit "Port from Azure MySQL to local PostgreSQL"). `main` is untouched.
+- **Three-folder staging flow (v3, 2026-11-06):**
+  1. ✏️ **Edit ONLY** in `/home/lab/face-detection/dev-public` (test at `http://localhost:8090`,
+     uses the isolated `facedetect_dev` database — bad data can't touch production)
+  2. 🔒 Production lives in `/home/lab/face-detection/prod-public` (nginx :80) — root-owned &
+     read-only. It changes ONLY via deploy: `cd ai-detective-openhouse && ./deploy.sh all`
+     (single files: `./deploy.sh experiment.js` · preview: `./deploy.sh --dry-run all`)
+  3. deploy.sh also syncs `dev-public → repo public/` (git source of record), then:
+     `git add -A && git commit -m "Deploy: ..." && git push`
+  - `assets/faces` is a symlink to the pool in the repo — never rsync'd. `config/` is per site — never deployed.
 - Schema files: `config/schema.pg.sql` + `schema.v2.pg.sql` (model-aware + player context: device_type,
-  viewport_start/end, trials.model; idempotent) + `schema.pg-prize.sql`.
+  viewport_start/end, trials.model; idempotent). `schema.pg-prize.sql` is OBSOLETE — the prize system
+  was removed and the `facedetect_prize` database + `prize_admin` role were DROPPED (2026-11-06);
+  prizes are handed out manually at the booth.
   Old MySQL `schema.sql` kept for reference. The image pool supports BOTH manifest formats
   (old 8-col; new 9-col with model column for the future 8,100-face pool).
 
@@ -220,11 +79,8 @@ sudo -u postgres pg_dump -Fc -d facedetect -f /home/lab/face-detection/backups/m
 sudo -u postgres pg_restore -d facedetect --clean /home/lab/face-detection/backups/<file>.dump
 ```
 
-Note: deprecated Windows-only scripts (local_sanity, export_research, prod_*, make_deploy_zip,
-make_schema_prod, jsdom_trial_test, show_wwwroot, verify_plans, check_frontend, validate_reports)
-were REMOVED in Session 23 — git history keeps them. e2e_session7.py is the live test.
-Original media sources (music/fonts/images) archived at
-`/home/lab/face-detection/backups/media-sources/`.
+Note: `scripts/local_sanity.py` and `scripts/export_research.py` still contain Windows-only
+MariaDB cleanup/export code — the web exports above replace them. `e2e_session7.py` was adapted (psql).
 
 ## Event-day checklist (from the project's own docs)
 
