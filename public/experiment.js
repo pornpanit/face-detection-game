@@ -85,7 +85,7 @@
     const el = document.createElement("div");
     el.id = "milestone-toast";
     el.innerHTML = `<div class="ms-badge">🔥</div>
-      <div class="ms-text"><b>${fmt(T("streak_toast"), { n })}</b><span>+30 DP</span></div>`;
+      <div class="ms-text"><b>${fmt(T("streak_toast"), { n })}</b><span>+50 DP</span></div>`;
     document.body.appendChild(el);
     SoundFX.play("stamp");
     setTimeout(() => el.remove(), 1600);
@@ -589,7 +589,7 @@
       pct = total ? Math.round((100 * correct) / total) : 0;
       const streakBonus = (sc && sc.streak_bonus) || 0;
       const highest = (sc && sc.highest_streak) || 0;
-      const totalDP = correct * 100 + 700 + streakBonus;
+      const totalDP = correct * 100 + 530 + streakBonus;   // base + investigation (400) + mission (130)
       const rank = getRank(pct);
       const fmtDur = (ms) => {
         if (!ms || ms <= 0) return "—";
@@ -969,9 +969,8 @@
           <div class="dp-rules-h">${T("dp_rules_h")}</div>
           <ul>
             <li><b>+100</b><span>${T("dp_rules_1")}</span></li>
-            <li><b>+10</b><span>${T("dp_rules_2")}</span></li>
-            <li><b>+30</b><span>${T("dp_rules_5")}</span></li>
-            <li><b>+100</b><span>${T("dp_rules_6")}</span></li>
+            <li><b>+50</b><span>${T("dp_rules_2")}</span></li>
+            <li><b>+100</b><span>${T("dp_rules_5")}</span></li>
             <li><b>+200</b><span>${T("dp_rules_3")}</span></li>
             <li><b>+300</b><span>${T("dp_rules_4")}</span></li>
           </ul>
@@ -1285,8 +1284,7 @@
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const r1 = (sc && sc.r1) || { correct: 0, streak_bonus: 0 };
-              S.dpDisplay = r1.correct * 100 + r1.streak_bonus + 200;  // subtotal after Inv 01
-              const v = document.querySelector("#ms1-dp .dp-value");
+              S.dpDisplay = r1.correct * 100 + r1.streak_bonus + 200;  // subtotal after Inv 01              const v = document.querySelector("#ms1-dp .dp-value");
               if (v) v.textContent = S.dpDisplay.toLocaleString();
             } catch {}
           })();
@@ -1350,8 +1348,7 @@
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const r2 = (sc && sc.r2) || { correct: 0, streak_bonus: 0 };
-              S.dpDisplay = r2.correct * 100 + r2.streak_bonus + 200;   // THIS ROUND only
-              const v = document.querySelector("#ms2-dp .dp-value");
+              S.dpDisplay = r2.correct * 100 + r2.streak_bonus + 200;   // THIS ROUND only              const v = document.querySelector("#ms2-dp .dp-value");
               if (v) v.textContent = S.dpDisplay.toLocaleString();
             } catch {}
           })();

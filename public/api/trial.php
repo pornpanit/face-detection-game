@@ -81,8 +81,8 @@ try {
            model=EXCLUDED.model, response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
     $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $model, $response, $correct, $rt]);
     // Streak-milestone signal for the in-game toast (owner-approved feedback window):
-    // returned ONLY when this answer just hit a milestone — 3 & 5 in round 1;
-    // 3, 5, 7, 11, 15, 21 in round 2. Per-trial correctness stays hidden otherwise.
+    // fires when this answer just hit a multiple-of-3 streak (3, 6, 9, 12, 15, 18).
+    // Per-trial correctness stays hidden otherwise.
     $streakMs = null;
     $q = $db->prepare("SELECT trial_index, correct FROM trials WHERE session_id = ? AND round = ? ORDER BY trial_index");
     $q->execute([$sid, $round]);
@@ -91,10 +91,7 @@ try {
         $run = ((int) $cor === 1) ? $run + 1 : 0;
         if ((int) $ti === $idx) { $seen = true; break; }
     }
-    if ($seen) {
-        $ms = $round === '2' ? [3, 5, 7, 11, 15, 21] : [3, 5];
-        if (in_array($run, $ms, true)) $streakMs = $run;
-    }
+    if ($seen && $run >= 3 && $run % 3 === 0) $streakMs = $run;
     json_out(['ok' => true, 'correct' => null, 'streak_ms' => $streakMs]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);

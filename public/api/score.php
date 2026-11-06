@@ -27,15 +27,16 @@ try {
                        'avg_rt_ms' => (int) round((float) $x['avg_rt'])];
     }
 
-    /* ── Streak engine (server-side; the client never sees correctness) ──
+    /* ── Streak engine v4 (server-side; the client never sees correctness) ──
        Walk trials in order within each investigation; a streak = consecutive
        correct answers, resets on a miss AND when a new investigation starts.
-       v3 rules: base +10 per consecutive correct inside a run, then
-       round 1 milestones {3,5} → +30 each,
-       round 2 milestones {3,5,7,11,15,21} → +30 each, plus +100 for a perfect
-       24/24 round 2. */
-    $MS1 = [3, 5];
-    $MS2 = [3, 5, 7, 11, 15, 21];
+       Rules: +100 per correct, +50 per milestone (every 3-in-a-row),
+              +5 per consecutive correct, +100 perfect case, +200 per investigation,
+              +130 mission. Max = 5,000 DP.
+       Milestones: Case 1 at 3,6,9,12 → 4 × 50 = 200
+                   Case 2 at 3,6,9,12,15,18 → 6 × 50 = 300
+       Consecutive: run of L → 5 × (L−1); max Case 1 = 55, Case 2 = 115 → 170
+       Perfect: Case 1 (12/12) = +100, Case 2 (24/24) = +100 */
     $walk = $db->prepare("SELECT round, correct FROM trials
                           WHERE session_id = ? AND round IN ('1','2')
                           ORDER BY round, trial_index");
@@ -50,14 +51,15 @@ try {
     if ($run > 0 && $prev !== null) $runsByRound[$prev][] = $run;
     $highest = 0; $bonus = 0;
     foreach (['1', '2'] as $rk) {
-        $ms = $rk === '2' ? $MS2 : $MS1;
+        $maxTrial = $rk === '2' ? 24 : 12;
+        $msCount = $rk === '2' ? 6 : 4;   // milestones at 3,6,9,12 (C1) / 3,6,9,12,15,18 (C2)
         $rh = 0; $rb = 0;
         foreach ($runsByRound[$rk] as $len) {
             $rh = max($rh, $len);
-            $rb += 10 * max(0, $len - 1);
-            foreach ($ms as $m) if ($len >= $m) $rb += 30;
+            $rb += 5 * max(0, $len - 1);                       // consecutive
+            $rb += 50 * min($msCount, intdiv($len, 3));        // milestones (every 3)
         }
-        if ($rk === '2' && $round['2']['correct'] === 24) $rb += 100;   // perfect case 002
+        if ($round[$rk]['correct'] === $maxTrial) $rb += 100;  // perfect case
         $round[$rk]['highest_streak'] = $rh;
         $round[$rk]['streak_bonus'] = $rb;
         $highest = max($highest, $rh); $bonus += $rb;
