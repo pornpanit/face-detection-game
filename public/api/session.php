@@ -25,6 +25,15 @@ if (!preg_match('/^\d{1,4}x\d{1,4}@\d(\.\d+)?$/', $viewport)) $viewport = '';
 try {
     $db = db_research();
 
+    // One-play lock: this browser already completed a game (test sessions excluded)
+    $lock = $db->prepare("SELECT session_id FROM sessions
+                          WHERE repeat_tag = ? AND completed = 1 AND is_test = 0
+                          LIMIT 1");
+    $lock->execute([$repeat]);
+    if ($lock->fetchColumn()) {
+        json_out(['ok' => false, 'error' => 'already_played'], 409);
+    }
+
     ensure_images_ingested($db);
     $plan = generate_plan($db);
 
