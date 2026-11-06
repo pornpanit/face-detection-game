@@ -1000,25 +1000,29 @@
       on_load: () => {
         const input = document.querySelector('input[name="alias"]');
         const status = document.getElementById("alias-status");
-        const submitBtn = document.querySelector(".jspsych-survey-html-form button[type=submit], .jspsych-survey-html-form .jspsych-btn");
+        const submitBtn = document.querySelector("#jspsych-survey-html-form button[type=submit], #jspsych-survey-html-form .jspsych-btn, .jspsych-content button.jspsych-btn");
         const lock = (on) => { if (submitBtn) { submitBtn.disabled = on; submitBtn.style.opacity = on ? .4 : ""; } };
         const setStatus = (cls, key, force) => {
           status.className = "form-status " + cls;
           status.textContent = (force || input.value.trim()) ? T(key) : "";
         };
         lock(true);   // start locked — no valid alias yet
+        let aliasOk = false;   // safety net for Enter key / form submit
+        const form = document.getElementById("jspsych-survey-html-form");
+        if (form) form.addEventListener("submit", (ev) => { if (!aliasOk) { ev.preventDefault(); return false; } });
         let timer = null;
         input?.addEventListener("input", () => {
           clearTimeout(timer);
           const v = input.value.trim();
+          aliasOk = false;
           if (!/^[\w\u0E00-\u0E7F ]{3,16}$/.test(v)) { setStatus("err", "alias_err", !!v); lock(true); return; }
           setStatus("busy", "alias_checking", true); lock(true);
           timer = setTimeout(async () => {
             try {
               const r = await (await fetch(`${API}/check-alias.php?alias=${encodeURIComponent(v)}`, { cache: "no-store" })).json();
-              if (r && r.available) { setStatus("ok", "alias_ok", true); lock(false); }
+              if (r && r.available) { setStatus("ok", "alias_ok", true); lock(false); aliasOk = true; }
               else { setStatus("err", "alias_taken", true); lock(true); }
-            } catch { status.textContent = ""; lock(false); }  // offline: don't block
+            } catch { status.textContent = ""; lock(false); aliasOk = true; }  // offline: don't block
           }, 400);
         });
       },

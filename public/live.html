@@ -403,10 +403,12 @@
       }
     }
 
+    let retryCount = 0;
     async function load() {
       try {
         const r = await (await fetch("api/leaderboard.php", { cache: "no-store" })).json();
         if (r.ok) {
+          retryCount = 0;
           const sig = JSON.stringify(r);
           if (sig !== lastJson) { render(r); lastJson = sig; }
           document.getElementById("updated").textContent =
@@ -414,6 +416,8 @@
         }
       } catch (e) {
         document.getElementById("updated").textContent = "connection lost — retrying…";
+        // if a fetch fails, retry after 3s (faster than the 10s interval)
+        if (retryCount < 3) { retryCount++; setTimeout(load, 3000); }
       }
     }
     load();
