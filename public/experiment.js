@@ -1407,14 +1407,19 @@
     timeline.push(svNode("q8", 5, "opt_fam5", (i) => i + 1, null, true));
 
     // ── prize ── (before score card — score card is the final reward)
+    // SHOW_PRIZE = false: prize screens are hidden (set true to re-enable)
+    const SHOW_PRIZE = false;
     timeline.push({
-      type: jsPsychHtmlButtonResponse,
-      stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
-        <h2>${T("prize_h")}</h2><p>${T("prize_sub")}</p>
-        <p class="hint">${fmt(T("prize_alias_note"), { a: S.alias })}</p></div>`,
-      choices: [() => T("prize_join"), () => T("prize_skip")],
-      on_load: scrollTop,
-      on_finish: (d) => { S.prizeJoin = d.response === 0; },
+      timeline: [{
+        type: jsPsychHtmlButtonResponse,
+        stimulus: () => `<div class="card"><div class="case-tag">${T("title")}</div>
+          <h2>${T("prize_h")}</h2><p>${T("prize_sub")}</p>
+          <p class="hint">${fmt(T("prize_alias_note"), { a: S.alias })}</p></div>`,
+        choices: [() => T("prize_join"), () => T("prize_skip")],
+        on_load: scrollTop,
+        on_finish: (d) => { S.prizeJoin = d.response === 0; },
+      }],
+      conditional_function: () => SHOW_PRIZE === true,
     });
     timeline.push({
       timeline: [{
