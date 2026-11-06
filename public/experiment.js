@@ -978,7 +978,7 @@
         <p><label>${T("gender_q")}<br><select name="gender" required><option value="">${T("select")}</option>
           <option value="Female">${T("gender_f")}</option>
           <option value="Male">${T("gender_m")}</option>
-          <option value="Non-binary">${T("gender_nb")}</option>
+          <option value="LGBTQ+">${T("gender_nb")}</option>
           <option value="Undisclosed">${T("gender_na")}</option></select></label></p>
         <p><label>${T("alias_label")}<br>
           <input type="text" name="alias" required maxlength="16" autocomplete="off" spellcheck="false"

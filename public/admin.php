@@ -91,7 +91,7 @@ $prizeEligible = (int) $db->query("
 
 /* ═══ AUDIENCE ═══ */
 $byCohort = $one("SELECT cohort, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY cohort ORDER BY cohort");
-$byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'Non-binary/other' END g,
+$byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'LGBTQ+/other' END g,
     COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY g ORDER BY n DESC");
 $byLang = $one("SELECT lang, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY lang ORDER BY lang");
 $byDevice = $one("SELECT CASE WHEN device_type='' THEN 'unknown' ELSE device_type END d,
