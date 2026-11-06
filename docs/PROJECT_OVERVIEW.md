@@ -135,7 +135,7 @@ sample_candidates → label_gender (YuNet + classifier ≥0.70)
 | Dedup | Perceptual hash |
 | File size | 80–150 KB (identical compression) |
 
-### Deployed pool (v4 FINAL)
+### Deployed pool (v4.1 — deduplicated + unified naming)
 
 | Model | Family | Female | Male | Total |
 |---|---|---:|---:|---:|
@@ -304,7 +304,7 @@ This preserves the experimental controls while making the experience engaging.
 | Nov 3, 23:43 | Admin analytics bug fixes, leaderboard/live board rework |
 | Nov 4, 00:25 | Streak system + DP + tie-breaks, quit-flow fixes, percent bug fix |
 | Nov 4, 00:42 | Report-only DP, 50% toast, IG-story save, streak tie-break |
-| Nov 4, 12:07 | Pool v4 FINAL: 22,968 images / 9 models |
+| Nov 6 | Pool v4.1: 22,751 images (deduplicated, unified ffhq_ prefix) |
 | Nov 4, 12:49 | Music engine (gapless WebAudio), tappable survey, gameplay time, show-all leaderboard |
 | Nov 4, 13:01 | Music files deployed (background/complete/booth) |
 | Nov 4, 13:17 | Streak formula v2, repo cleanup (12 MB), docs refresh |

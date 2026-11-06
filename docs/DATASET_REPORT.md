@@ -1,16 +1,16 @@
 # Dataset Report — AI Detective
 
-**Pool v4 FINAL** · verified against the deployed manifest `public/assets/pool_manifest.csv` · 2026-11-05
+**Pool v4.1** · verified against the deployed manifest · 2026-11-06
 
 ---
 
-## Current deployed pool: 22,968 images / 9 models
+## Current deployed pool: 22,751 images / 9 models
 
 ### Per-model × gender breakdown (pool images only)
 
 | Model | Family | Female | Male | Total |
 |---|---|---:|---:|---:|
-| ffhq | real | 3,500 | 3,500 | **7,000** |
+| ffhq | real | 3,391 | 3,400 | **6,791** |
 | sg1 | GAN | 2,000 | 2,000 | **4,000** |
 | sg2 | GAN | 2,000 | 2,000 | **4,000** |
 | sg3 | GAN | 2,000 | 2,000 | **4,000** |
@@ -19,7 +19,7 @@
 | sd21 | diffusion | 190 | 600 | **790** |
 | sd3 | diffusion | 142 | 600 | **742** |
 | flux | diffusion | 102 | 600 | **702** |
-| **Total pool** | | **10,428** | **12,500** | **22,928** |
+| **Total pool** | | **10,219** | **12,400** | **22,711** (+40 practice) |
 
 ### Practice set (separate, never scored)
 
@@ -96,7 +96,8 @@ sample_candidates (per model×gender) → label_gender (YuNet + classifier ≥0.
 | v1 | 2026-10-31 | 4,444 | 3 (ffhq, sg2, sd15) | original deployment |
 | v2 | 2026-11-03 19:45 | 7,006 | 3 | diffusion top-up (F-diffusion 154→1,128) |
 | v3 | 2026-11-03 20:00 | 13,960 | 3 | GAN expansion |
-| **v4 FINAL** | **2026-11-04 12:07** | **22,968** | **9** | all models; deployed |
+| v4 | 2026-11-04 12:07 | 22,968 | 9 | all models |
+| **v4.1** | **2026-11-06** | **22,751** | **9** | **deduplicated (−217) + unified naming (all ffhq_ prefix)** |
 
 ---
 

@@ -559,6 +559,13 @@
       <h3 class="report-sec">${T("ach_h")}</h3>
       <div class="ach-row" id="ach-row"></div>
 
+      <div id="prize-earned" style="display:none;margin:16px 0;padding:16px;background:rgba(229,185,92,.12);border:2px solid var(--gold);border-radius:14px;text-align:center">
+        <div style="font-size:1.15rem;font-weight:800;color:var(--gold)">🎁 คุณได้รางวัล!</div>
+        <div style="font-size:.9rem;color:var(--muted);margin-top:6px">คะแนนของคุณ ${''}ผ่านเกณฑ์รับรางวัล (3,700+ DP)</div>
+        <div style="font-size:.85rem;color:var(--gold);margin-top:8px;font-weight:700">📍 ไปรับรางวัลได้ที่ booths ของเรา!</div>
+        <div style="font-size:.78rem;color:var(--muted);margin-top:4px">Show this screen to claim your prize · แสดงหน้านี้เพื่อรับรางวัล</div>
+      </div>
+
       <div class="report-qr">
         <div class="qr-pad"><img src="${ASSETS}/qr.png" alt="QR"></div>
         <span>${T("scan_to_play")}</span>
@@ -640,7 +647,9 @@
       ];
       el("ach-row").innerHTML = achData.map(([i, k, on]) => ach(i, k, on)).join("");
 
-      // snapshot data for the IG-story save/share image
+      // prize callout: show if score ≥ 3,700 DP
+      const prizeEl = el("prize-earned");
+      if (prizeEl && totalDP >= 3700) prizeEl.style.display = "";
       S.report = {
         alias: S.alias, pct, dp: totalDP,
         rankNum: rank.num, rankName: T(rank.key),

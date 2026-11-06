@@ -33,12 +33,12 @@
   saves, RT from stimulus onset, no per-trial correctness feedback (streak
   milestones are the one owner-approved exception), identical flow for everyone.
 
-## 2. Image pool (v4 FINAL — deployed manifest verified)
+## 2. Image pool (v4.1 — deployed manifest verified)
 
-22,968 images / 9 models: ffhq 7,008 · sg1/sg2/sg3 4,004 each · sd15 874 ·
-sdxl 828 · sd21 794 · sd3 746 · flux 706 (+40 practice). Full provenance:
-`docs/DATASET_REPORT.md`. Sessions draw model-stratified, gender-balanced
-(30-min no-reuse window); pool cells vary 102–3,500 by model×gender.
+22,751 images / 9 models (all uniformly prefixed): ffhq 6,791 · sg1/sg2/sg3
+4,000 each · sd15 870 · sdxl 824 · sd21 790 · sd3 742 · flux 702 (+40 practice).
+Full provenance: `docs/DATASET_REPORT.md`. Sessions draw model-stratified,
+gender-balanced (30-min no-reuse window).
 
 ## 3. Admin dashboard
 

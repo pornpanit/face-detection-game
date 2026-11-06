@@ -56,7 +56,8 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
   never sees it), RT, generator model. Per player: cohort (Gen X/Millennial/Gen Z),
   device type, viewports, 8-item AI-familiarity survey, consent, replay flag.
 - **Balanced stimuli**: every session draws model-stratified pairs/singles from
-  the 22,968-image pool (9 models), gender-balanced, 30-min no-reuse window.
+  the 22,751-image pool (9 models), gender-balanced, 30-min no-reuse window.
+  **Prize threshold: 3,700+ DP** (shown on live board + final report).
 - **Dashboard analytics**: per-investigation accuracy (pair-type resolved for
   2AFC), row-normalized confusion matrix, RT histograms (median/p90), response
   tendency, accuracy/RT by generator model, accuracy across trial position,
