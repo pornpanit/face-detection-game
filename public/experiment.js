@@ -978,7 +978,8 @@
         <p><label>${T("gender_q")}<br><select name="gender" required><option value="">${T("select")}</option>
           <option value="Female">${T("gender_f")}</option>
           <option value="Male">${T("gender_m")}</option>
-          <option value="Non-binary">${T("gender_nb")}</option></select></label></p>
+          <option value="Non-binary">${T("gender_nb")}</option>
+          <option value="Undisclosed">${T("gender_na")}</option></select></label></p>
         <p><label>${T("alias_label")}<br>
           <input type="text" name="alias" required maxlength="16" autocomplete="off" spellcheck="false"
                  pattern="[\\w\\u0E00-\\u0E7F ]{3,16}" title="${T("alias_err")}"></label></p>
@@ -1271,7 +1272,8 @@
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const r1 = (sc && sc.r1) || { correct: 0, streak_bonus: 0 };
-              S.dpDisplay = r1.correct * 100 + r1.streak_bonus + 200;  // subtotal after Inv 01              const v = document.querySelector("#ms1-dp .dp-value");
+              S.dpDisplay = r1.correct * 100 + r1.streak_bonus + 200;  // subtotal after Inv 01
+              const v = document.querySelector("#ms1-dp .dp-value");
               if (v) v.textContent = S.dpDisplay.toLocaleString();
             } catch {}
           })();
@@ -1334,7 +1336,8 @@
             try {
               const sc = await (await fetch(`${API}/score.php?session_id=${S.session}`)).json();
               const r2 = (sc && sc.r2) || { correct: 0, streak_bonus: 0 };
-              S.dpDisplay = r2.correct * 100 + r2.streak_bonus + 200;   // THIS ROUND only              const v = document.querySelector("#ms2-dp .dp-value");
+              S.dpDisplay = r2.correct * 100 + r2.streak_bonus + 200;   // THIS ROUND only
+              const v = document.querySelector("#ms2-dp .dp-value");
               if (v) v.textContent = S.dpDisplay.toLocaleString();
             } catch {}
           })();

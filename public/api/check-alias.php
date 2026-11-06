@@ -9,7 +9,7 @@ if (!preg_match('/^[\w\x{0E00}-\x{0E7F} ]{3,16}$/u', $alias)) {
 }
 try {
     $db = db_research();
-    $st = $db->prepare("SELECT COUNT(*) FROM sessions WHERE alias = ?");
+    $st = $db->prepare("SELECT COUNT(*) FROM sessions WHERE lower(alias) = lower(?)");
     $st->execute([$alias]);
     json_out(['ok' => true, 'available' => (int) $st->fetchColumn() === 0]);
 } catch (PDOException $e) {
