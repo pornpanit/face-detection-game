@@ -476,7 +476,7 @@
         <div style="display:flex;gap:20px;margin-top:6px">${achRow}</div>
         <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:20px">
           <div style="background:#fff;border-radius:24px;padding:16px">
-            <img src="${ASSETS}/qr.png?v=1" width="270" height="270" style="display:block">
+            <img src="${ASSETS}/qr.png?v=2" width="270" height="270" style="display:block">
           </div>
           <div style="font:700 28px ${term};letter-spacing:9px;color:${muted}">${T("scan_to_play")}</div>
           <div style="font:400 24px ${body};color:#5D6C80">${new Date().toLocaleDateString(S.lang === "th" ? "th-TH" : "en-US", { year: "numeric", month: "short", day: "numeric" })}</div>
@@ -567,7 +567,7 @@
       </div>
 
       <div class="report-qr">
-        <div class="qr-pad"><img src="${ASSETS}/qr.png" alt="QR"></div>
+        <div class="qr-pad"><img src="${ASSETS}/qr.png?v=2" alt="QR"></div>
         <span>${T("scan_to_play")}</span>
       </div>
 
