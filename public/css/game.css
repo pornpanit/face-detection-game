@@ -282,12 +282,18 @@ body.trial-mode .q-line { animation: none; }  /* question is static once the tri
   box-shadow: var(--shadow);
 }
 
-/* 2AFC pair */
+/* 2AFC pair + equal-width text buttons (Case 002) */
 #jspsych-html-button-response-stripe {
   display: flex; justify-content: center; align-items: stretch;
   gap: clamp(24px, 6vw, 56px); margin: 14px 0 20px; padding: 0;
 }
-.jspsych-html-button-response-button { margin: 0 !important; padding: 0 !important; }
+#jspsych-html-button-response-stripe .jspsych-html-button-response-button {
+  margin: 0 !important; padding: 0 !important;
+}
+/* make AI-GENERATED and REAL buttons equal width */
+#jspsych-html-button-response-stripe .jspsych-html-button-response-button .jspsych-btn {
+  width: 100%; min-width: 150px; max-width: 230px; white-space: normal;
+}
 button.pair-btn {
   width: min(41vw, 36dvh, 205px); aspect-ratio: 1/1; padding: 0;
   border: 3px solid var(--line); border-radius: 12px; overflow: hidden;
