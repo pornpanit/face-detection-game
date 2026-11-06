@@ -104,9 +104,10 @@
     .hero-qr b { font-size: clamp(.75rem, 2vmin, 1.1rem); color: var(--paper); text-align: center; }
     .hero-qr span { font-size: clamp(.65rem, 1.6vmin, .9rem); color: var(--muted); text-align: center; }
 
-    /* prize banner — animated gold bar across the hero */
+    /* prize banner — animated gold strip below the hero */
     .prize-banner {
-      flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 1.5vmin;
+      display: flex; align-items: center; justify-content: center; gap: 1.5vmin;
+      margin: .5vh 3vw .3vh;
       background: linear-gradient(135deg, rgba(229,185,92,.18), rgba(229,185,92,.06), rgba(229,185,92,.18));
       border: 3px solid rgba(229,185,92,.6); border-radius: 2vmin;
       padding: 1.6vmin 3vmin; animation: prize-glow 2.5s ease-in-out infinite;
@@ -296,12 +297,14 @@
         <b>Scan to play! · สแกนเพื่อเริ่มเล่น</b>
         <span>เล่นบนมือถือของคุณ · play on your own phone</span>
       </div>
-    <div class="prize-banner">
-      <span class="pz-icon">🎁</span>
-      <span class="pz-text">คะแนน 3,700+ DP รับรางวัล! · Score 3,700+ DP to win a prize!</span>
-      <span class="pz-icon">🎁</span>
     </div>
-    </div>
+  </div>
+
+  <!-- prize banner: full-width strip below the hero -->
+  <div class="prize-banner">
+    <span class="pz-icon">🎁</span>
+    <span class="pz-text">คะแนน 3,700+ DP รับรางวัล! · Score 3,700+ DP to win a prize!</span>
+    <span class="pz-icon">🎁</span>
   </div>
 
   <div class="stats">
