@@ -250,7 +250,7 @@ $perPage = 20;
 $offset = ($page - 1) * $perPage;
 $totalSessions = (int) $db->query("SELECT COUNT(*) FROM sessions")->fetchColumn();
 $totalPages = max(1, (int) ceil($totalSessions / $perPage));
-$recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.alias, s.consent, s.completed, s.is_test,
+$recent = $one("SELECT s.session_id, s.lang, s.device_type, s.cohort, s.birth_year, s.gender, s.alias, s.consent, s.completed, s.is_test,
     s.created_at, s.finished_at,
     ROUND(COALESCE(EXTRACT(EPOCH FROM (s.finished_at - s.created_at)), 0) / 60, 1) as play_min,
     COUNT(t.id) trials, COALESCE(SUM(t.correct),0) correct,
@@ -657,7 +657,7 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
 <div class="card">
 <?php if (!$recent): ?><?= emptyState() ?><?php else: ?>
 <div class="tbl-wrap"><table>
-<thead><tr><th>session</th><th>lang</th><th>device</th><th>codename</th><th>cohort</th><th>trials</th><th>correct</th><th>total</th><th>R1</th><th>R2</th><th>consent</th><th>done</th><th>test</th><th>time</th><th>created</th></tr></thead>
+<thead><tr><th>session</th><th>lang</th><th>device</th><th>codename</th><th>cohort</th><th>year</th><th>gender</th><th>trials</th><th>correct</th><th>total</th><th>R1</th><th>R2</th><th>consent</th><th>done</th><th>test</th><th>time</th><th>created</th></tr></thead>
 <tbody>
 <?php foreach ($recent as $r): ?>
 <tr>
@@ -666,6 +666,8 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
   <td><?= h($r['device_type'] ?: '—') ?></td>
   <td><b><?= h($r['alias']) ?></b></td>
   <td><?= h($r['cohort']) ?></td>
+  <td><?= h($r['birth_year'] ?: '—') ?></td>
+  <td><?= h($r['gender'] ?: '—') ?></td>
   <td><?= h($r['trials']) ?></td>
   <td><?= h($r['correct']) ?></td>
   <td><b><?= h($r['acc_total'] ?? '—') ?>%</b></td>
