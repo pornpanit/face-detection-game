@@ -1263,6 +1263,7 @@
             <b>🚨 ${T("case2_tag")}</b>
             <span>${T("inv1_done_p2")}</span>
           </div>
+          <p class="enc-line">${T("inv1_round2_note")}</p>
           <p class="enc-line">${T("enc_half")}</p>
         </div>`,
         choices: [() => T("next_case")],
@@ -1328,6 +1329,7 @@
           </div>
           <p>${T("case_closed_p")}</p>
           <div class="dp-block ms-dp" id="ms2-dp"><span class="dp-value">…</span><span class="dp-label">${T("lbl_round_dp")}</span></div>
+          <p class="enc-line">${T("case_closed_total_note")}</p>
         </div>`,
         choices: [() => T("case_closed_btn")],
         on_load: () => {
