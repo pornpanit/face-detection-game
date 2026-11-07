@@ -1,6 +1,9 @@
 <?php
 // POST /api/finalize.php — end-of-session updates from both exit paths.
 //   action=consent : {consent: 0|1}            (natural end OR quit)
+//     also stamps finished_at (first-wins) so players who close the tab
+//     during the post-consent survey still keep their play time; the
+//     later finish/quit action overwrites it with the real exit moment.
 //   action=survey  : {f1..f8} 8-item branching  (natural end only)
 //   action=finish  : completed=1, finished_at  (natural end)
 //   action=quit    : completed=0, finished_at  (quit path)
@@ -25,7 +28,9 @@ try {
         case 'consent':
             $c = ($in['consent'] ?? -1) === 1 ? 1 : (($in['consent'] ?? -1) === 0 ? 0 : json_out(['ok' => false, 'error' => 'consent'], 400));
             if ($row['consent'] !== null) json_out(['ok' => false, 'error' => 'consent_already_set'], 409);
-            $db->prepare("UPDATE sessions SET consent = ? WHERE session_id = ?")->execute([$c, $sid]);
+            $db->prepare("UPDATE sessions SET consent = ?,
+                          finished_at = COALESCE(finished_at, NOW())
+                          WHERE session_id = ?")->execute([$c, $sid]);
             json_out(['ok' => true]);
 
         case 'survey':
