@@ -89,6 +89,30 @@ $prizeEligible = (int) $db->query("
     ) scores WHERE dp >= 3700
 ")->fetchColumn();
 
+/* ═══ DAILY BREAKDOWN (per-day stats; finished counted by finished_at day) ═══ */
+$days = [];
+foreach ($one("SELECT created_at::date::text AS d, COUNT(*) started,
+        SUM(CASE WHEN consent=1 THEN 1 ELSE 0 END) consented
+        FROM sessions WHERE is_test=0 GROUP BY 1") as $r)
+    $days[$r['d']] = ['started'=>(int)$r['started'],'consented'=>(int)$r['consented'],'finished'=>0,'pct'=>null,'rt'=>null];
+$dayEnsure = function (string $d) use (&$days): void {
+    if (!isset($days[$d])) $days[$d] = ['started'=>0,'consented'=>0,'finished'=>0,'pct'=>null,'rt'=>null];
+};
+foreach ($one("SELECT finished_at::date::text AS d, COUNT(*) finished
+        FROM sessions WHERE is_test=0 AND completed=1 AND finished_at IS NOT NULL GROUP BY 1") as $r) {
+    $dayEnsure($r['d']);
+    $days[$r['d']]['finished'] = (int)$r['finished'];
+}
+foreach ($one("SELECT s.created_at::date::text AS d, ROUND(100*AVG(t.correct),1) pct, ROUND(AVG(t.rt_ms)) rt
+        FROM trials t JOIN sessions s ON s.session_id=t.session_id
+        WHERE s.is_test=0 AND t.round IN ('1','2') GROUP BY 1") as $r) {
+    $dayEnsure($r['d']);
+    $days[$r['d']]['pct'] = $r['pct'];
+    $days[$r['d']]['rt'] = $r['rt'];
+}
+krsort($days);
+$dbToday = $db->query("SELECT CURRENT_DATE::text")->fetchColumn();
+
 /* ═══ AUDIENCE ═══ */
 $byCohort = $one("SELECT cohort, COUNT(*) n FROM sessions WHERE is_test=0 GROUP BY cohort ORDER BY cohort");
 $byGender = $one("SELECT CASE WHEN gender IN ('Female','Male') THEN gender ELSE 'LGBTQ+/other' END g,
@@ -431,6 +455,28 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
   </div>
 </div>
 <?php endif; ?>
+
+<!-- ═══ DAILY BREAKDOWN ═══ -->
+<h2 class="sec">Daily breakdown</h2>
+<div class="card">
+<?php if (!$days): ?><?= emptyState() ?><?php else: ?>
+<div class="tbl-wrap"><table>
+<thead><tr><th>date</th><th>started</th><th>finished</th><th>consented</th><th>accuracy</th><th>mean RT</th></tr></thead>
+<tbody>
+<?php foreach ($days as $day => $d): ?>
+<tr>
+  <td><b><?= h($day) ?></b><?= $day === $dbToday ? ' <span class="badge cons">today</span>' : '' ?></td>
+  <td><?= $d['started'] ?></td>
+  <td><?= $d['finished'] ?></td>
+  <td><?= $d['consented'] ?></td>
+  <td><?= $d['pct'] !== null ? h($d['pct']).'%' : '—' ?></td>
+  <td><?= $d['rt'] !== null ? number_format((float)$d['rt']).' ms' : '—' ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<div class="note">finished = sessions with an end time on that day (same number as "finished today" on the live board) · accuracy/RT = trials from sessions started that day (non-test)</div>
+<?php endif; ?>
+</div>
 
 <!-- ═══ AUDIENCE ═══ -->
 <h2 class="sec">Who joined</h2>
