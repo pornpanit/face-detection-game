@@ -1,25 +1,49 @@
 # Dataset Report — AI Detective
 
-**Pool v4.1** · verified against the deployed manifest · 2026-11-06
+**Pool v5.0** · verified against the deployed manifest · 2026-11-07
 
 ---
 
-## Current deployed pool: 22,751 images / 9 models
+## Current deployed pool: 40,889 images / 9 models
 
 ### Per-model × gender breakdown (pool images only)
 
 | Model | Family | Female | Male | Total |
 |---|---|---:|---:|---:|
-| ffhq | real | 3,391 | 3,400 | **6,791** |
-| sg1 | GAN | 2,000 | 2,000 | **4,000** |
-| sg2 | GAN | 2,000 | 2,000 | **4,000** |
-| sg3 | GAN | 2,000 | 2,000 | **4,000** |
-| sd15 | diffusion | 270 | 600 | **870** |
-| sdxl | diffusion | 224 | 600 | **824** |
-| sd21 | diffusion | 190 | 600 | **790** |
-| sd3 | diffusion | 142 | 600 | **742** |
-| flux | diffusion | 102 | 600 | **702** |
-| **Total pool** | | **10,219** | **12,400** | **22,711** (+40 practice) |
+| ffhq | real | 4,212 | 6,611 | **10,823** |
+| sg1 | GAN | 3,824 | 4,329 | **8,153** |
+| sg2 | GAN | 3,514 | 4,357 | **7,871** |
+| sg3 | GAN | 3,023 | 4,997 | **8,020** |
+| sd15 | diffusion | 596 | 844 | **1,440** |
+| sdxl | diffusion | 224 | 1,064 | **1,288** |
+| sd21 | diffusion | 190 | 986 | **1,176** |
+| sd3 | diffusion | 142 | 784 | **926** |
+| flux | diffusion | 102 | 1,050 | **1,152** |
+| **Total pool** | | **18,627** | **22,222** | **40,849** (+40 practice) |
+
+### v5 expansion (2026-11-07) — every on-disk all-criteria passer admitted, no quotas
+
+The v4.1 build selected images under per-cell TARGETS; v5 removes the quotas and admits
+**every** on-disk processed candidate that passes the SAME criteria (gender label
+confidence ≥ 0.70 + framing QA v3). Funnel of the 53,250 new candidates examined:
+
+| Gate outcome | n |
+|---|---|
+| Passed all gates → admitted | **18,138** |
+| face_too_small (< 25% of frame) | 28,336 |
+| multi_face | 2,456 |
+| monochrome | 1,977 |
+| off_center (> 15%) | 2,161 |
+| no_face / turned / rolled | 182 |
+| phash duplicates of existing pool | 0 |
+
+Diffusion candidates fail framing QA at ~75–85% (generated images often contain small or
+multiple faces) — the framing gates, not only female supply, cap diffusion cells.
+Tooling: `scripts/expand_pool_v5.py` (idempotent, resumable) · manifest backup:
+`data/pipeline/pool_manifest_v4_1.csv` · existing image_ids unchanged (event data intact,
+all 8,132 trial-referenced images still resolve; 14/14 e2e checks pass on v5).
+Overnight tar recovery (`scripts/expand_pool_v5_overnight.py`) re-samples the source
+tars toward the full ~110–120K ceiling and admits via the same v5 pass.
 
 ### Practice set (separate, never scored)
 
@@ -98,6 +122,7 @@ sample_candidates (per model×gender) → label_gender (YuNet + classifier ≥0.
 | v3 | 2026-11-03 20:00 | 13,960 | 3 | GAN expansion |
 | v4 | 2026-11-04 12:07 | 22,968 | 9 | all models |
 | **v4.1** | **2026-11-06** | **22,751** | **9** | **deduplicated (−217) + unified naming (all ffhq_ prefix)** |
+| **v5** | **2026-11-07** | **40,889** | **9** | **quota-free admission of every all-criteria on-disk passer (+18,138)** |
 
 ---
 
