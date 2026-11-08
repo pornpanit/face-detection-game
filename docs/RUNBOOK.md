@@ -86,7 +86,7 @@ MariaDB cleanup/export code — the web exports above replace them. `e2e_session
 
 1. Admin → "🧪 Hide all existing sessions" (hides test plays)
 2. Replays are allowed — filter `is_replay` in analysis exports
-3. Event Pool: 22,968 images — ALL 9 MODELS (real/ffhq 7,000 · sg1 2,000 · sg2 2,000 · sg3 2,000 · diffusion 3,928+1,000). First ~85 players: 100% fresh faces; real faces support ~291. Female diffusion (flux 102, sd3 142…) is 100% of dataset availability — cannot grow.
+3. Pool: **112,226 images** — ALL 9 MODELS, every all-criteria passer (real/ffhq 53,434 · sg1 17,710 · sg2 17,615 · sg3 17,444 · diffusion 926–1,440 each). The Nov 2026 event ran on the 22,751-image v4.1 pool (first ~85 players: 100% fresh faces; real faces supported ~291 player-equivalents). Female diffusion (flux 102, sd3 142…) is quality-gate + supply capped — cannot grow (proven by the full-tar sweep: +1 image).
 QR codes: `/home/lab/face-detection/make_qr.py [primary_url]` → `qr/qr_primary.png` (print BIG,
    same morning — quick-tunnel URL changes on restart) + `qr/qr_backup.png` (ngrok domain, print small)
 4. Ubuntu will NOT auto-reboot for updates (protects the quick-tunnel URL); apply updates manually when convenient
@@ -107,7 +107,7 @@ Quick-tunnel URLs change on every restart — **do not print them**. Pick ONE:
   # /etc/cloudflared/config.yml: tunnel: <id>, credentials-file, ingress: play.YOURDOMAIN.com -> http://localhost:80
   sudo cloudflared service install
   ```
-  Cloudflare then also edge-caches the 4,444 face images (big saving on home upload bandwidth).
+  Cloudflare then also edge-caches the 112,226 face images (big saving on home upload bandwidth).
 
 ## Azure decommission checklist (after a real playthrough on the new URL)
 

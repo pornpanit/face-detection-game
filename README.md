@@ -56,7 +56,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
   never sees it), RT, generator model. Per player: cohort (Gen X/Millennial/Gen Z),
   device type, viewports, 8-item AI-familiarity survey, consent, replay flag.
 - **Balanced stimuli**: every session draws model-stratified pairs/singles from
-  the 22,751-image pool (9 models), gender-balanced, 30-min no-reuse window.
+  the 112,226-image pool (9 models), gender-balanced, 30-min no-reuse window.
   **Prize threshold: 3,700+ DP** (shown on live board + final report).
 - **Dashboard analytics**: per-investigation accuracy (pair-type resolved for
   2AFC), row-normalized confusion matrix, RT histograms (median/p90), response
@@ -79,7 +79,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 
 - **Live system**: fully working, e2e 9/9, production DB clean (ready for event)
 - **Staging flow v3**: edit `../dev-public` → test `:8090` → `./deploy.sh all` → prod (`../prod-public`, root-locked) — production only changes via deploy
-- **Pool**: 22,751 images / 9 models (ffhq 6,791 · sg1/2/3 4,000 each · diffusion 702–870 each)
+- **Pool**: 112,226 images / 9 models (ffhq 53,434 · sg1/sg2/3 ~17.4–17.7K each · diffusion 926–1,440 each; every all-criteria passer, no quotas)
 - **Scoring**: max 5,000 DP · prize threshold 3,700 DP (manual at booth) · replays allowed (repeat-tagged, `is_replay` in exports)
 - **Open items**: IRB confirmation (🔴) · event QR print (🟡) · font/music license check (🟡)
 

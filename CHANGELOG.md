@@ -1,5 +1,16 @@
 # CHANGELOG — AI Detective project
 
+## 2026-11-07 → 08 — Pool v5.0/v5.1: quota-free expansion to 112,226 images
+
+- Pool grew 22,751 → 40,889 (v5.0, on-disk candidates) → **112,226 (v5.1, full tar recovery)**: every image passing all quality criteria (gender-label ≥ 0.70 + framing QA v3 + phash dedup) is admitted, no per-cell quotas
+- New tooling: `scripts/expand_pool_v5.py` (idempotent admission pass) + `scripts/expand_pool_v5_overnight.py` (extract → label → process → admit from the 470 GB source tars, resumable, self-cleaning)
+- v5.1 funnel: 111,709 new candidates → +71,337 admitted (face_too_small 28,379 · multi_face 5,930 · off_center 2,226 · monochrome 1,985 · pose/roll 396 · phash-dupes 7)
+- Finding: diffusion pools are **quality-gate-capped** — the full-tar sweep added only +1 diffusion image; GAN tars held ~2× the earlier estimate; FFHQ fully recovered (53,434)
+- Event data integrity: existing image_ids unchanged; all trial-referenced images resolve; 14/14 e2e checks pass on v5.1
+- Fixed en route: venv-python symlink resolution (escaped venv → system python), tar extraction target, phash report lookup + `str()` fallback, missing extract dir
+- DATASET_REPORT.md is the pool source of record (full funnel + version history); README/SPEC/REPORT/RUNBOOK numbers synchronized
+- Disk hygiene: `data/processed` intermediates deleted after admission (14 GB freed) — pool images live in `public/assets/faces/` only
+
 ## 2026-11-06 — Session 27: staging flow v3, prize removal, gender finalized, full docs overhaul
 
 - Evidence-chip sections removed from both case-completion screens (UX declutter; helper/strings/CSS/preload cleaned)

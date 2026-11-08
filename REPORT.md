@@ -84,10 +84,10 @@ Written for everyone — early sections need no technical background; technical 
 
 | Metric | Value |
 |---|---|
-| Image pool | 22,751 images (22,711 pool + 40 practice), 9 models |
-| Real faces | FFHQ — 6,791 |
-| GAN | StyleGAN 1 / 2 / 3 — 4,000 each |
-| Diffusion | SD 1.5 / 2 / 3 / XL / FLUX — ~700–870 each |
+| Image pool | 112,226 images (112,186 pool + 40 practice), 9 models |
+| Real faces | FFHQ — 53,434 |
+| GAN | StyleGAN 1 / 2 / 3 — ~17.4–17.7K each |
+| Diffusion | SD 1.5 / 2 / 3 / XL / FLUX — ~926–1,440 each |
 | Trials per session | 36 (12 pair + 24 single) + 2 practice |
 | Session duration | ~7–8 min typical |
 | Languages | Thai + English |

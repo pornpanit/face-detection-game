@@ -144,7 +144,7 @@ Research data (anonymous) SHALL be stored in a local PostgreSQL database (`faced
 ## 4. Stimulus Management
 
 ### Requirement: Pool Composition
-The system SHALL maintain a pool of 22,751 images across 9 generator models: ffhq (real, 6,791), sg1/sg2/sg3 (GAN, 4,000 each), sd15/sdxl/sd21/sd3/flux (diffusion, 702–870 each), plus 40 practice images.
+The system SHALL maintain a pool of 112,226 images across 9 generator models: ffhq (real, 53,434), sg1/sg2/sg3 (GAN, ~17.4–17.7K each), sd15/sdxl/sd21/sd3/flux (diffusion, 926–1,440 each), plus 40 practice images. Pool v5.1 admits every image passing all quality criteria (gender-label confidence ≥ 0.70 + framing QA v3) with no per-cell quotas.
 
 ### Requirement: Session Trial Plan
 The server SHALL generate a model-stratified trial plan per session: 24 real + 24 AI images, gender-balanced, same-gender 2AFC pairs, GAN models cycling (one per model per round), diffusion models cycling (3 of 5 per round, no repeat within a player's plan). The client SHALL render the plan without modification.
