@@ -649,8 +649,12 @@
       el("ach-row").innerHTML = achData.map(([i, k, on]) => ach(i, k, on)).join("");
 
       // prize callout: show if score ≥ 3,700 DP
+      // PRIZES hidden since 2026-11-07 — the game is public via social media and
+      // no prizes are given. HIDDEN, not removed: flip PRIZES_ENABLED to true to
+      // bring the #prize-earned callout back (HTML kept in reportHTML() above).
+      const PRIZES_ENABLED = false;
       const prizeEl = el("prize-earned");
-      if (prizeEl && totalDP >= 3700) prizeEl.style.display = "";
+      if (PRIZES_ENABLED && prizeEl && totalDP >= 3700) prizeEl.style.display = "";
       S.report = {
         alias: S.alias, pct, dp: totalDP,
         rankNum: rank.num, rankName: T(rank.key),
