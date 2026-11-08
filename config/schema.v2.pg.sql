@@ -44,3 +44,47 @@ ALTER TABLE images ADD COLUMN IF NOT EXISTS pose_yaw     REAL        NULL; -- -1
 ALTER TABLE images ADD COLUMN IF NOT EXISTS pose_roll    REAL        NULL; -- degrees
 ALTER TABLE images ADD COLUMN IF NOT EXISTS emotion      VARCHAR(16) NULL; -- dominant FERPlus class
 ALTER TABLE images ADD COLUMN IF NOT EXISTS emotion_conf REAL        NULL; -- softmax confidence 0..1
+
+-- v4 (2026-11-08): R1 display-position columns for position-bias analysis.
+-- trials.ai_position       = side the AI face was shown on ('left'/'right'),
+--                             from the session plan's round1[n].ai_side.
+-- trials.selected_position = side the player tapped ('left'/'right'), derived
+--                             from trials.image_id vs the plan pair.
+-- Populated for round='1' and the practice pair; NULL for round='2' (single).
+-- Pure derivation from sessions.plan + trials.image_id — the backfill below is
+-- idempotent and re-runnable at any time (safe after plan-bearing sessions exist).
+
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS ai_position       TEXT NULL;
+ALTER TABLE trials ADD COLUMN IF NOT EXISTS selected_position TEXT NULL;
+DO $$ BEGIN
+    ALTER TABLE trials ADD CONSTRAINT trials_ai_position_check
+        CHECK (ai_position IS NULL OR ai_position IN ('left','right'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+    ALTER TABLE trials ADD CONSTRAINT trials_selected_position_check
+        CHECK (selected_position IS NULL OR selected_position IN ('left','right'));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- backfill: Round 1 pairs (12 per session)
+UPDATE trials t
+SET ai_position       = s.plan::jsonb->'round1'->(t.trial_index - 1)->>'ai_side',
+    selected_position = CASE WHEN t.image_id = s.plan::jsonb->'round1'->(t.trial_index - 1)->'ai'->>'id'
+                             THEN s.plan::jsonb->'round1'->(t.trial_index - 1)->>'ai_side'
+                             ELSE (CASE WHEN s.plan::jsonb->'round1'->(t.trial_index - 1)->>'ai_side' = 'left'
+                                        THEN 'right' ELSE 'left' END) END
+FROM sessions s
+WHERE s.session_id = t.session_id
+  AND t.round = '1'
+  AND s.plan::jsonb->'round1'->(t.trial_index - 1)->>'ai_side' IS NOT NULL;
+
+-- backfill: practice pair (trial 1 only; trial 2 is a single)
+UPDATE trials t
+SET ai_position       = s.plan::jsonb->'practice'->0->'pair'->>'ai_side',
+    selected_position = CASE WHEN t.image_id = s.plan::jsonb->'practice'->0->'pair'->'ai'->>'id'
+                             THEN s.plan::jsonb->'practice'->0->'pair'->>'ai_side'
+                             ELSE (CASE WHEN s.plan::jsonb->'practice'->0->'pair'->>'ai_side' = 'left'
+                                        THEN 'right' ELSE 'left' END) END
+FROM sessions s
+WHERE s.session_id = t.session_id
+  AND t.round = 'practice' AND t.trial_index = 1
+  AND s.plan::jsonb->'practice'->0->'pair'->>'ai_side' IS NOT NULL;

@@ -25,6 +25,10 @@ try {
     if (!is_string($planRaw)) json_out(['ok' => false, 'error' => 'no_session'], 404);
     $plan = json_decode($planRaw, true);
 
+    // display positions (schema v4, pairs only): NULL for singles / round 2
+    $aiPos = null;
+    $selPos = null;
+
     // ---- resolve truth from the plan ----
     if ($round === 'practice') {
         $items = $plan['practice'];
@@ -43,6 +47,7 @@ try {
             $response = $isAi ? 1 : 0;
             $correct = $isAi ? 1 : 0;
             $pair = ($isAi ? $p['real']['id'] : $p['ai']['id']);
+            [$aiPos, $selPos] = pair_positions($p, $isAi);
         } else {
             $s = $item['single'];
             $response = (int) ($in['response'] ?? -1);
@@ -70,6 +75,7 @@ try {
         $correct = $isAi ? 1 : 0;                                          // must tap the AI face
         $pair = $isAi ? $p['real']['id'] : $p['ai']['id'];
         $response = $isAi ? 1 : 0;
+        [$aiPos, $selPos] = pair_positions($p, $isAi);
     } else {
         $item = $plan['round2'][$idx - 1] ?? null;
         if ($item === null) json_out(['ok' => false, 'error' => 'no_trial'], 400);
@@ -84,12 +90,13 @@ try {
 
     $ins = $db->prepare(
         "INSERT INTO trials (session_id, round, trial_index, image_id, pair_image_id, image_type, model,
-                             response, correct, rt_ms, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,NOW())
+                             response, correct, rt_ms, ai_position, selected_position, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW())
          ON CONFLICT (session_id, round, trial_index) DO UPDATE SET
            image_id=EXCLUDED.image_id, pair_image_id=EXCLUDED.pair_image_id, image_type=EXCLUDED.image_type,
-           model=EXCLUDED.model, response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms");
-    $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $model, $response, $correct, $rt]);
+           model=EXCLUDED.model, response=EXCLUDED.response, correct=EXCLUDED.correct, rt_ms=EXCLUDED.rt_ms,
+           ai_position=EXCLUDED.ai_position, selected_position=EXCLUDED.selected_position");
+    $ins->execute([$sid, $round, $idx, $imageId, $pair, $type, $model, $response, $correct, $rt, $aiPos, $selPos]);
     // Streak-milestone signal for the in-game toast (owner-approved feedback window):
     // fires when this answer just hit a multiple-of-3 streak (3, 6, 9, 12, 15, 18).
     // Per-trial correctness stays hidden otherwise.
@@ -105,4 +112,13 @@ try {
     json_out(['ok' => true, 'correct' => null, 'streak_ms' => $streakMs]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);
+}
+
+/** Display-position bookkeeping for pair trials (schema v4): which side the AI
+ *  face was shown on (plan's ai_side) and which side the player tapped — both
+ *  resolved from server-side truth, never client-declared. */
+function pair_positions(array $pair, bool $isAi): array {
+    $aiSide = $pair['ai_side'] ?? '';
+    if ($aiSide !== 'left' && $aiSide !== 'right') return [null, null];
+    return [$aiSide, $isAi ? $aiSide : ($aiSide === 'left' ? 'right' : 'left')];
 }

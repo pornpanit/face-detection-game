@@ -22,7 +22,8 @@ $queries = [
                           completed, created_at, finished_at
                    FROM sessions WHERE consent = 1 AND is_test = 0 ORDER BY created_at",
     'trials' => "SELECT t.session_id, t.round, t.trial_index, t.image_id, t.pair_image_id,
-                        t.image_type, t.model, t.response, t.correct, t.rt_ms, t.created_at
+                        t.image_type, t.model, t.response, t.correct, t.rt_ms,
+                        t.ai_position, t.selected_position, t.created_at
                  FROM trials t JOIN sessions s ON s.session_id = t.session_id
                  WHERE s.consent = 1 AND s.is_test = 0 AND t.round IN ('1','2')
                  ORDER BY t.session_id, t.round, t.trial_index",

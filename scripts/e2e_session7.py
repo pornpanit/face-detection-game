@@ -87,6 +87,21 @@ for idx, resp in [(1, 1), (2, 0)]:
     assert r["ok"], r
 print("6. round 1 (pos) + round 2 (response) saved OK")
 
+# 6b) schema v4 position columns: ai_side persisted + tapped side derived server-side
+q = psql(f"SELECT concat_ws(',', ai_position, selected_position, correct) FROM trials "
+         f"WHERE session_id='{sid}' AND round='1' AND trial_index=1")
+ai_pos, sel_pos, cor = q.strip().split(",")
+assert ai_pos in ("left", "right") and sel_pos == "right", q          # tapped pos=1 -> right side
+assert cor == ("1" if ai_pos == "right" else "0"), q                  # tapped the AI iff AI was right
+q = psql(f"SELECT concat_ws(',', ai_position, selected_position) FROM trials "
+         f"WHERE session_id='{sid}' AND round='practice' AND trial_index=1")
+p_ai, p_sel = q.strip().split(",")
+assert p_ai in ("left", "right") and p_sel == "left", q               # practice pair via pos=0
+q = psql(f"SELECT ai_position IS NULL AND selected_position IS NULL FROM trials "
+         f"WHERE session_id='{sid}' AND round='2' AND trial_index=1")
+assert q.strip() == "t", q                                            # singles stay NULL
+print("6b. position columns (ai_position/selected_position) persisted OK")
+
 # 7) idempotent re-post: same (sid, round, index) updates in place, no duplicate rows
 r = post("/api/trial.php", {"session_id": sid, "round": "2", "trial_index": 1, "response": 0, "rt_ms": 500})
 assert r["ok"], r
