@@ -30,6 +30,15 @@ AI-image detection.
 
 ---
 
+## Architecture
+
+![System architecture — clients, outbound-only tunnels, and the single-PC stack](docs/img/architecture.png)
+
+One lab PC serves everything: nginx → PHP 8.5-FPM → PostgreSQL 18, exposed to
+players' phones via outbound-only tunnels (no open firewall ports).
+
+---
+
 ## Player experience
 
 1. Scan QR → language → **Welcome** (mysterious music starts) → **Mission Briefing**

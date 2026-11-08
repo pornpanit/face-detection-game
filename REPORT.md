@@ -101,13 +101,7 @@ the client never sees correctness):
 
 ### The whole system, one PC
 
-```
-Players' phones ──▶ Cloudflare quick tunnel / ngrok ──▶ nginx :80 ──▶ prod-public/
-                                                                    (locked, deploy-only)
-Booth TV ─────────▶ /live.html (auto-refreshing live board)
-
-Developers ──────▶ edit dev-public/ ──▶ test :8090 ──▶ ./deploy.sh all ──▶ prod + git
-```
+![The whole system on one PC — clients, tunnels, and the stack](docs/img/architecture.png)
 
 ### The three-folder staging flow (v3)
 
