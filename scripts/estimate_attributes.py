@@ -109,7 +109,7 @@ def estimate(img, det, age_net, emo_net):
     age_est = AGE_MID[int(np.argmax(age_net.forward()))]
 
     gray = cv2.cvtColor(face, cv2.COLOR_BGR2GRAY)
-    eblob = cv2.dnn.blobFromImage(gray, 1.0 / 255, (64, 64), swapRB=False)
+    eblob = cv2.dnn.blobFromImage(gray, 1.0, (64, 64), swapRB=False)  # raw 0-255: FERPlus is trained unscaled
     emo_net.setInput(eblob)
     probs = emo_net.forward().flatten()
     probs = np.exp(probs - probs.max())
@@ -168,13 +168,11 @@ def main():
             log(f"{n}/{len(todo)} estimated ({rate:.1f}/s, ETA {eta:.1f} min) "
                 f"unreadable={n_fail_read} no-face={n_fail_face}")
 
-    # ---- persist to DB (only rows not yet updated there) ----
-    cur.execute("SELECT image_id FROM images WHERE emotion_conf IS NOT NULL")
-    already = {r[0] for r in cur.fetchall()}
+    # ---- persist to DB (update every cached row; idempotent upsert-style) ----
     pending = [
         (d["image_id"], d["age_est"] or None, d["pose_yaw"] or None, d["pose_roll"] or None,
          d["emotion"] or None, d["emotion_conf"] or None)
-        for d in done.values() if d["image_id"] not in already and d["ok"] != -1
+        for d in done.values() if d["ok"] != -1
     ]
     log(f"updating DB: {len(pending)} rows")
     upd = ("UPDATE images SET age_est=%s, pose_yaw=%s, pose_roll=%s, emotion=%s, "
