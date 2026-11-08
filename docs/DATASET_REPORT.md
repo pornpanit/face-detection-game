@@ -1,49 +1,48 @@
 # Dataset Report — AI Detective
 
-**Pool v5.0** · verified against the deployed manifest · 2026-11-07
+**Pool v5.1** · verified against the deployed manifest · 2026-11-08
 
 ---
 
-## Current deployed pool: 40,889 images / 9 models
+## Current deployed pool: 112,226 images / 9 models
 
 ### Per-model × gender breakdown (pool images only)
 
 | Model | Family | Female | Male | Total |
 |---|---|---:|---:|---:|
-| ffhq | real | 4,212 | 6,611 | **10,823** |
-| sg1 | GAN | 3,824 | 4,329 | **8,153** |
-| sg2 | GAN | 3,514 | 4,357 | **7,871** |
-| sg3 | GAN | 3,023 | 4,997 | **8,020** |
+| ffhq | real | 19,390 | 34,044 | **53,434** |
+| sg1 | GAN | 8,477 | 9,233 | **17,710** |
+| sg2 | GAN | 8,151 | 9,464 | **17,615** |
+| sg3 | GAN | 6,580 | 10,864 | **17,444** |
 | sd15 | diffusion | 596 | 844 | **1,440** |
 | sdxl | diffusion | 224 | 1,064 | **1,288** |
 | sd21 | diffusion | 190 | 986 | **1,176** |
 | sd3 | diffusion | 142 | 784 | **926** |
-| flux | diffusion | 102 | 1,050 | **1,152** |
-| **Total pool** | | **18,627** | **22,222** | **40,849** (+40 practice) |
+| flux | diffusion | 102 | 1,051 | **1,153** |
+| **Total pool** | | **43,852** | **68,334** | **112,186** (+40 practice) |
 
-### v5 expansion (2026-11-07) — every on-disk all-criteria passer admitted, no quotas
+Notes: the GAN tars held roughly twice the earlier "~10,000/model" estimate, and the full
+FFHQ 70,000 was recovered. Diffusion is **quality-gate-capped**: the tar recovery added
+only +1 diffusion image — every diffusion candidate able to pass framing QA v3 is already
+in the pool.
 
-The v4.1 build selected images under per-cell TARGETS; v5 removes the quotas and admits
-**every** on-disk processed candidate that passes the SAME criteria (gender label
-confidence ≥ 0.70 + framing QA v3). Funnel of the 53,250 new candidates examined:
+### v5 expansion (2026-11-07 → 08) — every all-criteria passer admitted, no quotas
 
-| Gate outcome | n |
-|---|---|
-| Passed all gates → admitted | **18,138** |
-| face_too_small (< 25% of frame) | 28,336 |
-| multi_face | 2,456 |
-| monochrome | 1,977 |
-| off_center (> 15%) | 2,161 |
-| no_face / turned / rolled | 182 |
-| phash duplicates of existing pool | 0 |
+Two stages, same admission machinery (`scripts/expand_pool_v5.py` — idempotent, resumable,
+phash-deduped against the pool; manifest backup `data/pipeline/pool_manifest_v4_1.csv`):
 
-Diffusion candidates fail framing QA at ~75–85% (generated images often contain small or
-multiple faces) — the framing gates, not only female supply, cap diffusion cells.
-Tooling: `scripts/expand_pool_v5.py` (idempotent, resumable) · manifest backup:
-`data/pipeline/pool_manifest_v4_1.csv` · existing image_ids unchanged (event data intact,
-all 8,132 trial-referenced images still resolve; 14/14 e2e checks pass on v5).
-Overnight tar recovery (`scripts/expand_pool_v5_overnight.py`) re-samples the source
-tars toward the full ~110–120K ceiling and admits via the same v5 pass.
+**v5.0 on-disk (Nov 7):** 53,250 already-processed candidates → **+18,138 admitted**.
+Funnel: face_too_small 28,336 · multi_face 2,456 · monochrome 1,977 · off_center 2,161 ·
+other 182 · phash-dupes 0.
+
+**v5.1 tar recovery (Nov 8):** `scripts/expand_pool_v5_overnight.py` re-sampled all nine
+470 GB source tars (extract → label → identical 768px/JPEG/phash processing → admission).
+111,709 new candidates → **+71,337 admitted** (7 phash-dupes skipped). Funnel:
+face_too_small 28,379 · multi_face 5,930 · off_center 2,226 · monochrome 1,985 ·
+turned 323 · rolled 36 · no_face 37.
+
+Existing image_ids are unchanged throughout (event data intact: all trial-referenced
+images resolve; 14/14 e2e checks pass on v5.1). Verdict cache: `data/pipeline/v5_verdicts.csv`.
 
 ### Practice set (separate, never scored)
 
@@ -122,7 +121,8 @@ sample_candidates (per model×gender) → label_gender (YuNet + classifier ≥0.
 | v3 | 2026-11-03 20:00 | 13,960 | 3 | GAN expansion |
 | v4 | 2026-11-04 12:07 | 22,968 | 9 | all models |
 | **v4.1** | **2026-11-06** | **22,751** | **9** | **deduplicated (−217) + unified naming (all ffhq_ prefix)** |
-| **v5** | **2026-11-07** | **40,889** | **9** | **quota-free admission of every all-criteria on-disk passer (+18,138)** |
+| **v5.0** | **2026-11-07** | **40,889** | **9** | quota-free admission of every all-criteria on-disk passer (+18,138) |
+| **v5.1** | **2026-11-08** | **112,226** | **9** | **full tar recovery — every all-criteria passer from all 9 sources (+71,337)** |
 
 ---
 

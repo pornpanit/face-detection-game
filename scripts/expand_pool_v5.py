@@ -65,9 +65,9 @@ def load_labels():
 
 
 def load_phashes():
-    """cand_id -> phash from every processing report."""
+    """cand_id -> phash from every processing report (incl. overnight_*_report)."""
     ph = {}
-    for f in sorted((REPO / "data/pipeline").glob("processed_report*.csv")):
+    for f in sorted((REPO / "data/pipeline").glob("*report*.csv")):
         try:
             with open(f, newline="", encoding="utf-8") as fh:
                 for r in csv.DictReader(fh):
@@ -81,7 +81,7 @@ def load_phashes():
 def phash_fallback(path):
     import imagehash
     from PIL import Image
-    return imagehash.phash(Image.open(path)).hex
+    return str(imagehash.phash(Image.open(path)))  # same format process_images.py writes
 
 
 def _qa(stem):
