@@ -80,8 +80,13 @@ Full source tars (470 GB) on the lab PC at `~/Desktop/dataset/`.
 
 Every image passes through the same five stages, in order — all scripts live in `scripts/`:
 
+![Pool pipeline — five stages from the PreSocial source tars to the session draw](img/pool_pipeline.png)
+
+<details>
+<summary>Diagram source (Mermaid — regenerate the image via kroki.io)</summary>
+
 ```mermaid
-flowchart TD
+flowchart LR
     SRC["🗂️ Source tars — PreSocial dataset (470 GB)<br/>real: FFHQ 70,000 · AI: StyleGAN 1/2/3 · SD 1.5/2/3/XL · FLUX.1"]
     S1["① SAMPLE — sample_candidates.py<br/>random sample per model × gender"]
     S2["② LABEL — label_gender.py<br/>YuNet face detection + gender classifier<br/>keep confidence ≥ 0.70"]
@@ -97,6 +102,8 @@ flowchart TD
     S4 -->|fail| REJ
     S5 --> OUT --> GAME
 ```
+
+</details>
 
 The pool was originally built by `build_event_pool.py` (which chains these stages);
 the v5.0 / v5.1 expansions ran the same stages over the full source tars via
