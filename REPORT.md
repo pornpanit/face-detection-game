@@ -204,14 +204,21 @@ Constraint `uq_trial UNIQUE (session_id, round, trial_index)` makes saving **ide
 |---|---|---|
 | `image_id` | VARCHAR(64) PK | stable ID |
 | `file` | VARCHAR(160) | path under `assets/faces/` |
-| `source` | TEXT | ffhq / sg1 / sg2 / sg3 / sd15 / sd2 / sd3 / sdxl / flux |
-| `model` | TEXT | generator model (schema v2) |
+| `source` | TEXT | real / gan / diffusion |
+| `model` | TEXT | ffhq / sg1 / sg2 / sg3 / sd15 / sd21 / sd3 / sdxl / flux |
 | `psi` | VARCHAR(4) | StyleGAN truncation ψ (documented sub-factor) |
 | `gender` | TEXT | classifier-labelled face gender |
 | `gender_conf` | NUMERIC(4,3) | classifier confidence; low-confidence dropped |
 | `phash` | CHAR(16) | perceptual hash (dedup) |
-| `role` | TEXT | `pool` (22,711) / `practice` (40) |
+| `role` | TEXT | `pool` (112,186) / `practice` (40) |
 | `last_used_at` | TIMESTAMP | drives the ~30-min no-reuse window |
+| `age_est` | SMALLINT | estimated age, bucket midpoint (schema v3) |
+| `pose_yaw` | REAL | head pose −1…+1, 0 = frontal (schema v3) |
+| `pose_roll` | REAL | eye-line roll, degrees (schema v3) |
+| `emotion` | VARCHAR(16) | dominant expression class (schema v3) |
+| `emotion_conf` | REAL | expression confidence 0–1 (schema v3) |
+
+The five v3 attribute columns are **CNN estimates** (YuNet pose, Levi–Hassner age, EmotionFERPlus), filled offline by `scripts/estimate_attributes.py` for the faces shown during the event — approximate covariates for analysis, not ground truth; NULL = not estimated. See `config/schema.v2.pg.sql` (idempotent ALTERs) and `docs/DATASET_REPORT.md`.
 
 ### Plan generation (server-side, per session)
 

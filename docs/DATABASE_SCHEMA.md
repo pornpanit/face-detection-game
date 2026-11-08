@@ -172,6 +172,16 @@
 | role | TEXT | pool / practice |
 | phash | CHAR(16) | Perceptual hash (dedup) |
 | last_used_at | TIMESTAMP NULL | Updated when claimed (30-min no-reuse window) |
+| age_est | SMALLINT NULL | Estimated age, bucket midpoint (schema v3) |
+| pose_yaw | REAL NULL | Head pose −1…+1, 0 = frontal (schema v3) |
+| pose_roll | REAL NULL | Eye-line roll, degrees (schema v3) |
+| emotion | VARCHAR(16) NULL | Dominant expression class (schema v3) |
+| emotion_conf | REAL NULL | Expression confidence 0–1 (schema v3) |
+
+**Schema v3 columns** (age/pose/emotion) are added by the idempotent `ALTER TABLE` block at
+the end of `config/schema.v2.pg.sql` and are filled offline by
+`scripts/estimate_attributes.py` (YuNet + age CNN + EmotionFERPlus) — CNN estimates for
+research analysis, not ground truth; NULL = not estimated yet.
 
 ### prize_contacts (ISOLATED database)
 
