@@ -894,8 +894,18 @@
       <h2>${T("played_h")}</h2><p>${T("played_sub")}</p>
       <div class="card-actions" style="justify-content:center">
         <button class="jspsych-btn" id="view-report">${T("view_report")}</button>
+        <button class="jspsych-btn jspsych-btn--secondary" id="new-player">${T("played_new")}</button>
       </div>
       <p style="margin-top:10px"><a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a></p></div>`);
+    root.querySelector("#new-player").onclick = () => {
+      // shared device / booth: hand the game to the next detective. Forget this
+      // browser's finished case and go to signup — server-side the new play is
+      // linked to the same repeat_tag and flagged is_replay in the exports.
+      try { localStorage.removeItem(lastKey); } catch {}
+      clearCtx();
+      SoundFX.play("stamp");
+      stage1();
+    };
     root.querySelector("#view-report").onclick = () => {
       // read-only re-render of the saved report (never re-fires finalize — that
       // would overwrite finished_at and corrupt the play-time stat)

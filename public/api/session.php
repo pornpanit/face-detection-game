@@ -25,14 +25,10 @@ if (!preg_match('/^\d{1,4}x\d{1,4}@\d(\.\d+)?$/', $viewport)) $viewport = '';
 try {
     $db = db_research();
 
-    // One-play lock: this browser already completed a game (test sessions excluded)
-    $lock = $db->prepare("SELECT session_id FROM sessions
-                          WHERE repeat_tag = ? AND completed = 1 AND is_test = 0
-                          LIMIT 1");
-    $lock->execute([$repeat]);
-    if ($lock->fetchColumn()) {
-        json_out(['ok' => false, 'error' => 'already_played'], 409);
-    }
+    // Replays are ALLOWED (shared devices / booths): the repeat_tag is still
+    // recorded and exports flag later plays as is_replay — see api/export.php.
+    // (The old one-play lock was removed here; it blocked the 2nd player on a
+    // shared device with "CASE CLOSED" and contradicted the documented design.)
 
     ensure_images_ingested($db);
     $plan = generate_plan($db);
