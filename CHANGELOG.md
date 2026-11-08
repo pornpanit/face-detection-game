@@ -1,5 +1,35 @@
 # CHANGELOG — AI Detective project
 
+## 2026-11-08 — Publication cleanup: docs synced to code, license, screenshots, main branch
+
+- **Accuracy pass over all docs** — every number re-verified against the code, the
+  manifest, and the production DB:
+  - README + REPORT scoring tables now match `api/score.php` streak engine v4 exactly
+    (max 5,000 DP: +100/correct · +50 every 3-in-a-row · +5 per consecutive ·
+    +100 per perfect case · +200 per investigation · +130 mission); README's old
+    v3-era rules (max 4,980) removed
+  - e2e check count corrected 9 → 14 everywhere (README, REPORT)
+  - Prize-era claims removed from README (prize-draw offer in the player flow,
+    "prize register" in admin, prize-DB privacy architecture) — matches the
+    2026-11-06 prize removal; threshold display now says live board only
+- **SPEC v27** (2026-11-08): prize callout requirement updated (`PRIZES_ENABLED=false`
+  since 2026-11-07); new *Pair Position Recording* requirement for the schema-v4
+  columns (`trials.ai_position` / `trials.selected_position`)
+- **DATABASE_SCHEMA.md**: v3 attribute columns + v4 position columns documented;
+  obsolete `facedetect_prize` database section removed (that DB was dropped
+  2026-11-06)
+- **DATASET_REPORT.md**: pipeline now shown as a Mermaid diagram; practice-set
+  composition fixed (2F+2M per AI model ×8 + 4F+4M real FFHQ); footer date refreshed
+- **README**: event results section (247 plays · 232 completed · 222 consented ·
+  7,992 trials, verified against the production DB); EN game screenshots; License +
+  Dataset sections
+- **Added**: `LICENSE` (Apache-2.0), `docs/screenshots/` (6 EN game screenshots),
+  `scripts/capture_screens.py` (headless-Firefox screenshot tool)
+- **Removed**: `docs/RUNBOOK.md` (lab-PC operations doc — kept locally, untracked)
+  and `config/schema.pg-prize.sql` (obsolete)
+- **Branch**: `postgres-local` renamed → `main` (stale Azure `main` + `code-backup`
+  branches deleted from the remote)
+
 ## 2026-11-07 → 08 — Pool v5.0/v5.1: quota-free expansion to 112,226 images
 
 - Pool grew 22,751 → 40,889 (v5.0, on-disk candidates) → **112,226 (v5.1, full tar recovery)**: every image passing all quality criteria (gender-label ≥ 0.70 + framing QA v3 + phash dedup) is admitted, no per-cell quotas
