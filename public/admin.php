@@ -156,17 +156,25 @@ $r1RtStats = $db->query("SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY t.rt
     percentile_cont(0.9) WITHIN GROUP (ORDER BY t.rt_ms) p90, COUNT(*) n
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='1'")->fetch();
-// RT of the PAIR grouped by the AI family shown alongside the real face
-$r1RtByType = $one("SELECT * FROM (
-      SELECT $r1PairType AS ptype, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
-      FROM trials t JOIN sessions s ON s.session_id=t.session_id
-      LEFT JOIN images aiimg ON aiimg.image_id = t.pair_image_id
-      WHERE s.consent=1 AND s.is_test=0 AND t.round='1'
-      GROUP BY 1
-    ) x WHERE x.ptype IN ('gan','diffusion') ORDER BY x.ptype");
 $r1AccByCohort = $one("SELECT s.cohort, ROUND(100*AVG(t.correct),1) pct, COUNT(*) n
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round='1'
     WHERE s.consent=1 AND s.is_test=0 GROUP BY s.cohort ORDER BY s.cohort");
+/* mean/median RT per generation, per round */
+$rtByCohort = [];
+foreach (['1','2'] as $rd) {
+    $rtByCohort[$rd] = $one("SELECT s.cohort, ROUND(AVG(t.rt_ms)) avg_rt,
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY t.rt_ms) med, COUNT(*) n
+        FROM trials t JOIN sessions s ON s.session_id=t.session_id
+        WHERE s.consent=1 AND s.is_test=0 AND t.round='$rd' GROUP BY s.cohort ORDER BY s.cohort");
+}
+/* RT × pair-type × generation (R1) */
+$r1RtPairCohort = $one("SELECT * FROM (
+      SELECT $r1PairType AS ptype, s.cohort, ROUND(AVG(t.rt_ms)) rt, COUNT(*) n
+      FROM trials t JOIN sessions s ON s.session_id=t.session_id
+      LEFT JOIN images aiimg ON aiimg.image_id = t.pair_image_id
+      WHERE s.consent=1 AND s.is_test=0 AND t.round='1'
+      GROUP BY 1,2
+    ) x WHERE x.ptype IN ('gan','diffusion') ORDER BY x.ptype, x.cohort");
 
 /* ═══ INVESTIGATION 2 (AI/Real judgment) ═══ */
 $r2HitCR = $one("SELECT t.image_type, COUNT(*) n, ROUND(100*AVG(t.correct),1) pct
@@ -182,12 +190,17 @@ $r2RtStats = $db->query("SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY t.rt
     percentile_cont(0.9) WITHIN GROUP (ORDER BY t.rt_ms) p90, COUNT(*) n
     FROM trials t JOIN sessions s ON s.session_id=t.session_id
     WHERE s.consent=1 AND s.is_test=0 AND t.round='2'")->fetch();
-$r2RtByType = $one("SELECT t.image_type, ROUND(AVG(t.rt_ms)) avg_rt, COUNT(*) n
-    FROM trials t JOIN sessions s ON s.session_id=t.session_id
-    WHERE s.consent=1 AND s.is_test=0 AND t.round='2' GROUP BY t.image_type ORDER BY t.image_type");
 $r2AccByCohort = $one("SELECT s.cohort, ROUND(100*AVG(t.correct),1) pct, COUNT(*) n
     FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round='2'
     WHERE s.consent=1 AND s.is_test=0 GROUP BY s.cohort ORDER BY s.cohort");
+/* RT × image-type / generator-model × generation (R2) */
+$r2RtTypeCohort = $one("SELECT t.image_type AS itype, s.cohort, ROUND(AVG(t.rt_ms)) rt, COUNT(*) n
+    FROM trials t JOIN sessions s ON s.session_id=t.session_id
+    WHERE s.consent=1 AND s.is_test=0 AND t.round='2' GROUP BY 1,2 ORDER BY 1,2");
+$r2RtModelCohort = $one("SELECT t.model, s.cohort, ROUND(AVG(t.rt_ms)) rt, COUNT(*) n
+    FROM trials t JOIN sessions s ON s.session_id=t.session_id
+    WHERE s.consent=1 AND s.is_test=0 AND t.round='2' AND t.model<>''
+    GROUP BY 1,2 ORDER BY 1,2");
 // Response tendency split by what was actually shown (clearer than one blended %)
 $bias = $one("SELECT s.cohort,
     ROUND(100*AVG(CASE WHEN t.image_type<>'real' THEN t.response END),1) pct_ai_on_ai,
@@ -261,9 +274,24 @@ $surveyQs = [
 ];
 $surveyData = [];
 for ($q = 1; $q <= 8; $q++) {
-    $rows = $one("SELECT familiarity_$q as val, COUNT(*) n FROM sessions
-        WHERE consent=1 AND is_test=0 AND familiarity_$q IS NOT NULL GROUP BY familiarity_$q ORDER BY familiarity_$q");
+    $rows = $one("SELECT familiarity_$q as val, cohort, COUNT(*) n FROM sessions
+        WHERE consent=1 AND is_test=0 AND familiarity_$q IS NOT NULL GROUP BY familiarity_$q, cohort ORDER BY familiarity_$q, cohort");
     $surveyData[$q] = $rows;
+}
+
+/* ═══ AI USAGE vs ACCURACY, PER GENERATION ═══ */
+$accByFam = $one("SELECT s.cohort, s.familiarity_8 AS val, COUNT(DISTINCT s.session_id) n,
+        ROUND(100.0*SUM(t.correct)/COUNT(*),1) pct
+    FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round IN ('1','2')
+    WHERE s.consent=1 AND s.is_test=0 AND s.completed=1 AND s.familiarity_8 IS NOT NULL
+    GROUP BY 1,2 ORDER BY 1,2");
+$accByFlags = [];
+foreach ([1 => 'Seen AI images', 3 => 'Created AI images', 5 => 'Work/study AI-related'] as $fq => $flabel) {
+    $accByFlags[$fq] = $one("SELECT s.cohort, s.familiarity_$fq AS val, COUNT(DISTINCT s.session_id) n,
+            ROUND(100.0*SUM(t.correct)/COUNT(*),1) pct
+        FROM sessions s JOIN trials t ON t.session_id=s.session_id AND t.round IN ('1','2')
+        WHERE s.consent=1 AND s.is_test=0 AND s.completed=1 AND s.familiarity_$fq IS NOT NULL
+        GROUP BY 1,2 ORDER BY 1,2");
 }
 
 /* ═══ RECENT SESSIONS (paginated) ═══ */
@@ -322,6 +350,23 @@ function pie(array $data): string {
         $legend .= "<div class='lg-row'><span class='lg-dot' style='background:{$colors[$i%count($colors)]}'></span>".h((string)$label)." <b>".h((string)$value)."</b></div>";
     }
     return "<div class='pie-wrap'><div class='pie' style='background:conic-gradient(".implode(',',$stops).")'></div><div class='pie-legend'>{$legend}</div></div>";
+}
+function matrixTable(array $cells, array $rowOrder, array $rowLabels = []): string {
+    $cohorts = ['genx','millennial','genz','other'];
+    $out = '<div class="tbl-wrap"><table><thead><tr><th></th>';
+    foreach ($cohorts as $c) $out .= '<th>'.ucfirst($c).'</th>';
+    $out .= '</tr></thead><tbody>';
+    foreach ($rowOrder as $rk) {
+        $out .= '<tr><td><b>'.h($rowLabels[$rk] ?? $rk).'</b></td>';
+        foreach ($cohorts as $c) {
+            $cell = $cells[$rk][$c] ?? null;
+            $out .= '<td>'.($cell
+                ? h((string)$cell['v']).' <small style="color:var(--muted)">(n='.$cell['n'].')</small>'
+                : '—').'</td>';
+        }
+        $out .= '</tr>';
+    }
+    return $out.'</tbody></table></div>';
 }
 header('Content-Type: text/html; charset=utf-8');
 
@@ -521,8 +566,13 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
     $st=$r1RtStats; ?>
     <div class="note">median <?= round($st['med']/1000,1) ?>s · 90% answered within <?= round($st['p90']/1000,1) ?>s · n=<?= (int)$st['n'] ?> · right-skewed shape is normal for RT data</div></div>
   <?php else: ?><div class="card"><h3>RT distribution</h3><?= emptyState() ?></div><?php endif; ?>
-  <div class="card"><h3>Mean RT by pair type (ms)</h3>
-    <?= bars(array_map(fn($r)=>["{$r['ptype']} vs real (n={$r['n']})",$r['avg_rt']],$r1RtByType)) ?>
+  <div class="card"><h3>Mean RT by generation (ms)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['cohort']} (n={$r['n']})",$r['avg_rt']],$rtByCohort['1'])) ?>
+    <div class="note"><?php foreach ($rtByCohort['1'] as $r) echo ucfirst($r['cohort']).' median '.round($r['med']/1000,1).'s · '; ?>RT belongs to the pair, not one face</div></div>
+  <div class="card"><h3>RT by pair type × generation (ms)</h3>
+    <?php $cells = []; $order = [];
+    foreach ($r1RtPairCohort as $r) { $cells[$r['ptype']][$r['cohort']] = ['v'=>$r['rt'],'n'=>(int)$r['n']]; $order[$r['ptype']] = true; }
+    echo matrixTable($cells, array_keys($order)); ?>
     <div class="note">both faces are shown together — RT belongs to the pair, not one image</div></div>
 </div>
 
@@ -552,8 +602,13 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
     $st=$r2RtStats; ?>
     <div class="note">median <?= round($st['med']/1000,1) ?>s · 90% answered within <?= round($st['p90']/1000,1) ?>s · n=<?= (int)$st['n'] ?></div></div>
   <?php else: ?><div class="card"><h3>RT distribution</h3><?= emptyState() ?></div><?php endif; ?>
-  <div class="card"><h3>Mean RT by image type (ms)</h3>
-    <?= bars(array_map(fn($r)=>["{$r['image_type']} (n={$r['n']})",$r['avg_rt']],$r2RtByType)) ?></div>
+  <div class="card"><h3>Mean RT by generation (ms)</h3>
+    <?= bars(array_map(fn($r)=>["{$r['cohort']} (n={$r['n']})",$r['avg_rt']],$rtByCohort['2'])) ?>
+    <div class="note"><?php foreach ($rtByCohort['2'] as $r) echo ucfirst($r['cohort']).' median '.round($r['med']/1000,1).'s · '; ?></div></div>
+  <div class="card"><h3>RT by image type × generation (ms)</h3>
+    <?php $cells = []; $order = [];
+    foreach ($r2RtTypeCohort as $r) { $cells[$r['itype']][$r['cohort']] = ['v'=>$r['rt'],'n'=>(int)$r['n']]; $order[$r['itype']] = true; }
+    echo matrixTable($cells, array_keys($order)); ?></div>
 </div>
 
 <!-- Confusion Matrix -->
@@ -664,8 +719,12 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
   <div class="card"><h3>Accuracy by generator model — Investigation 2 (%)</h3>
     <?= bars(array_map(fn($r)=>["{$r['model']} (n={$r['n']})",$r['pct']],$byModel),'%') ?>
     <div class="note">ffhq = real faces (bar = correct-rejection rate) · others = AI models (bar = hit rate)</div></div>
-  <div class="card"><h3>Mean RT by generator model — Investigation 2 (ms)</h3>
-    <?= bars(array_map(fn($r)=>["{$r['model']} (n={$r['n']})",$r['rt']],$byModel)) ?></div>
+  <div class="card" style="grid-column:1/-1"><h3>RT by generator model × generation — Investigation 2 (ms)</h3>
+    <?php $cells = []; $order = [];
+    foreach ($r2RtModelCohort as $r) { $cells[$r['model']][$r['cohort']] = ['v'=>$r['rt'],'n'=>(int)$r['n']]; $order[$r['model']] = true; }
+    echo matrixTable($cells, array_keys($order));
+    if (!$cells) echo emptyState(); ?>
+    <div class="note">ffhq = real faces · others = AI generators · cells with tiny n are noisy — compare shapes, not single cells</div></div>
   <div class="card" style="grid-column:1/-1"><h3>Accuracy across trial position <span class="tag" style="font-size:.7rem;color:var(--muted)">(learning / fatigue curve · bar height = % correct)</span></h3>
     <?php if (empty($posAcc['1']) && empty($posAcc['2'])): ?><?= emptyState() ?><?php else: ?>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
@@ -694,21 +753,67 @@ are implicit (100% − spotted%). No "real accuracy" exists in this round by des
     $qData = $surveyData[$qNum] ?? [];
     if (empty($qData)) { echo emptyState(); }
     else {
-      $total = array_sum(array_map(fn($r)=>(int)$r['n'],$qData));
+      $byVal = []; $byCohort = []; $cTotals = [];
       foreach ($qData as $r) {
-        $optIdx = (int)$r['val'];
+        $v = (int) $r['val']; $c = $r['cohort'];
+        $byVal[$v] = ($byVal[$v] ?? 0) + (int) $r['n'];
+        $byCohort[$c][$v] = ($byCohort[$c][$v] ?? 0) + (int) $r['n'];
+        $cTotals[$c] = ($cTotals[$c] ?? 0) + (int) $r['n'];
+      }
+      $total = array_sum($byVal);
+      foreach ($byVal as $optIdx => $n) {
         $optLabel = $qInfo['options'][$optIdx] ?? "val {$optIdx}";
-        $pct = round(100*(int)$r['n']/$total);
+        $pct = round(100*$n/$total);
         echo "<div style='display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.78rem'>";
         echo "<span style='width:70px;text-align:right;color:var(--muted)'>{$optLabel}</span>";
         echo "<div style='flex:1;background:#ece6d6;border-radius:4px;height:14px;overflow:hidden'>";
         echo "<div style='width:{$pct}%;height:100%;background:var(--accent);border-radius:4px'></div></div>";
-        echo "<span style='width:78px;font-weight:700;text-align:right'>{$r['n']} · {$pct}%</span></div>";
+        echo "<span style='width:78px;font-weight:700;text-align:right'>{$n} · {$pct}%</span></div>";
       }
+      /* by-generation table: % within each generation */
+      $cohorts = ['genx','millennial','genz','other'];
+      echo "<div class='tbl-wrap' style='margin-top:10px'><table><thead><tr><th></th>";
+      foreach ($cohorts as $c) if (!empty($cTotals[$c])) echo '<th>'.ucfirst($c).'</th>';
+      echo "</tr></thead><tbody>";
+      foreach ($byVal as $optIdx => $n) {
+        $optLabel = $qInfo['options'][$optIdx] ?? "val {$optIdx}";
+        echo "<tr><td style='font-size:.75rem;color:var(--muted)'>{$optLabel}</td>";
+        foreach ($cohorts as $c) {
+          if (empty($cTotals[$c])) continue;
+          $cn = $byCohort[$c][$optIdx] ?? 0;
+          $cp = round(100*$cn/$cTotals[$c]);
+          echo "<td>{$cn} <small style='color:var(--muted)'>{$cp}%</small></td>";
+        }
+        echo '</tr>';
+      }
+      echo "<tr><td style='font-size:.7rem;color:var(--muted)'>n</td>";
+      foreach ($cohorts as $c) if (!empty($cTotals[$c])) echo "<td style='font-size:.75rem'>{$cTotals[$c]}</td>";
+      echo '</tr></tbody></table></div>';
     }
     ?>
   </div>
   <?php endforeach; ?>
+</div>
+
+<!-- ═══ AI USAGE vs ACCURACY, PER GENERATION ═══ -->
+<h2 class="sec">AI usage vs accuracy <span class="tag">completed + consented sessions · both rounds combined</span></h2>
+<div class="grid">
+  <div class="card"><h3>Accuracy by self-rated AI familiarity, per generation (%)</h3>
+    <?php $cells = [];
+    foreach ($accByFam as $r) $cells[(int)$r['val']][$r['cohort']] = ['v'=>$r['pct'],'n'=>(int)$r['n']];
+    echo matrixTable($cells, [1,2,3,4,5], [1=>'1 – Not familiar',2=>'2 – Slight',3=>'3 – Moderate',4=>'4 – Very',5=>'5 – Extreme']); ?>
+    <div class="note">if the familiarity→accuracy trend looks the same in every generation, AI exposure drives accuracy; if the rows differ by generation, generation itself plays a role</div></div>
+  <div class="card"><h3>Accuracy by AI experience, per generation (%)</h3>
+    <?php $cells = []; $order = [];
+    foreach ([1 => 'Seen AI images', 3 => 'Created AI images', 5 => 'Work/study AI-related'] as $fq => $flabel) {
+      foreach ($accByFlags[$fq] as $r) {
+        $rowKey = $fq.'-'.(int)$r['val'];
+        $cells[$rowKey][$r['cohort']] = ['v'=>$r['pct'],'n'=>(int)$r['n']];
+        $order[$rowKey] = $flabel.' — '.((int)$r['val'] === 1 ? 'Yes' : 'No');
+      }
+    }
+    echo matrixTable($cells, array_keys($order), $order); ?>
+    <div class="note">compares Yes vs No within each generation — a visible Yes−No gap that points the same way in all generations suggests usage (not generation) is what matters</div></div>
 </div>
 
 <!-- ═══ SESSIONS ═══ -->
