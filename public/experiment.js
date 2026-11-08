@@ -801,6 +801,7 @@
     // Step 1: consent question
     gameRoot.innerHTML = `<div class="jspsych-content"><div class="card"><div class="case-tag">${T("title")}</div>
       <h2>${T("quit_debrief")}</h2><p>${T("consent_q")}</p><p class="hint">${T("consent_what")}</p>
+      <p class="hint" style="font-weight:700;color:var(--ink)">${T("consent_privacy")}</p>
       <div><button class="jspsych-btn" id="c-yes">${T("consent_yes")}</button>
       <button class="jspsych-btn jspsych-btn--secondary" id="c-no">${T("consent_no")}</button></div></div></div>`;
 
@@ -1368,7 +1369,8 @@
     timeline.push({
       type: jsPsychHtmlButtonResponse,
       stimulus: () => `<div class="card"><h2>${T("consent_h")}</h2><p>${T("consent_q")}</p>
-        <p class="hint">${T("consent_what")}</p></div>`,
+        <p class="hint">${T("consent_what")}</p>
+        <p class="hint" style="font-weight:700;color:var(--ink)">${T("consent_privacy")}</p></div>`,
       choices: [() => T("consent_yes"), () => T("consent_no")],
       on_load: scrollTop,
       on_finish: (d) => {
