@@ -62,8 +62,14 @@ def find_faces_dir(dest):
     return faces if faces.is_dir() else model_dir
 
 
+def _run(cmd, cwd):
+    """Absolute-path shell form (the invocation style proven to work)."""
+    subprocess.run(["bash", "-c", f"cd {cwd} && {cmd}"], check=True)
+
+
 def run_model(model):
     dest = EXTRACT_ROOT / model
+    EXTRACT_ROOT.mkdir(parents=True, exist_ok=True)
     cand_csv = REPO / "data/pipeline" / f"overnight_{model}.csv"
     labeled_csv = REPO / "data/pipeline" / f"overnight_{model}_labeled.csv"
     report_csv = REPO / "data/pipeline" / f"overnight_{model}_report.csv"
@@ -81,7 +87,8 @@ def run_model(model):
     else:
         if not dest.exists():
             log(f"[{model}] extracting {TARS[model]} ...")
-            subprocess.run(["tar", "-I", "pigz", "-xf", TARS[model], "-C", str(EXTRACT_ROOT)],
+            dest.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["tar", "-I", "pigz", "-xf", TARS[model], "-C", str(dest)],
                            check=True)
         scan = find_faces_dir(dest)
         log(f"[{model}] scanning {scan}")
@@ -117,15 +124,11 @@ def run_model(model):
         log(f"[{model}] labels exist ({len(done_ids)} done), {len(todo)} to label")
     if todo:
         log(f"[{model}] labeling {len(todo)} candidates ...")
-        subprocess.run([VENV_PY, str(REPO / "scripts/label_gender.py"),
-                        "--in", str(cand_csv), "--out", str(labeled_csv),
-                        "--workers", "12"], check=True, cwd=REPO)
+        _run(f"{VENV_PY} scripts/label_gender.py --in {cand_csv} --out {labeled_csv} --workers 12", REPO)
 
     # ---- 3. process (identical pipeline) ------------------------------------
     log(f"[{model}] processing ...")
-    subprocess.run([VENV_PY, str(REPO / "scripts/process_images.py"),
-                    "--in", str(labeled_csv), "--report", str(report_csv),
-                    "--workers", "12"], check=True, cwd=REPO)
+    _run(f"{VENV_PY} scripts/process_images.py --in {labeled_csv} --report {report_csv} --workers 12", REPO)
 
     # ---- 4. cleanup ----------------------------------------------------------
     shutil.rmtree(dest, ignore_errors=True)
@@ -142,11 +145,26 @@ def main():
         except Exception as e:
             log(f"[{model}] FAILED: {e} — continuing with next model")
     log("== all models done — admitting new candidates via expand_pool_v5.py ==")
-    r = subprocess.run([VENV_PY, str(REPO / "scripts/expand_pool_v5.py")],
-                       cwd=REPO, capture_output=True, text=True)
+    r = subprocess.run(["bash", "-c",
+                        f"cd {REPO} && {VENV_PY} scripts/expand_pool_v5.py 2>&1"],
+                       capture_output=True, text=True)
     with open(LOGFILE, "a") as f:
-        f.write(r.stdout + "\n" + r.stderr + "\n")
-    log("== overnight COMPLETE — pool admitted ==")
+        f.write((r.stdout or "") + "\n" + (r.stderr or "") + "\n")
+    log(f"== overnight COMPLETE — admission exit code {r.returncode} ==")
+
+    # ---- disk hygiene: intermediates are regenerable from the tars ----------
+    if r.returncode == 0:
+        import glob
+        n = 0
+        for f in glob.glob(str(REPO / "data/pipeline/overnight_*.csv")):
+            Path(f).unlink()
+            n += 1
+        n_proc = len(list((REPO / "data/processed").glob("*.jpg")))
+        for f in (REPO / "data/processed").glob("*.jpg"):
+            f.unlink()
+        shutil.rmtree(EXTRACT_ROOT, ignore_errors=True)
+        log(f"== cleanup: {n} intermediate CSVs + {n_proc} processed copies removed "
+            f"(pool images live on in faces/ only; everything regenerable from tars) ==")
 
 
 if __name__ == "__main__":
