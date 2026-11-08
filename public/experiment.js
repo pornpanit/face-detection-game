@@ -763,11 +763,11 @@
   /* ═══════════════════ BACKGROUND PRELOADER ═══════════════════ */
   function startBgPreload(plan) {
     const files = [
-      ...plan.practice.flatMap(p => p.pair ? [p.pair.ai.file, p.pair.real.file] : [p.single.file]),
-      ...plan.round1.flatMap(t => [t.ai.file, t.real.file]),
-      ...plan.round2.map(t => t.file),
+      ...plan.practice.flatMap((t, i) => t.imgs === 2 ? [pimg("practice", i + 1, 0), pimg("practice", i + 1, 1)] : [pimg("practice", i + 1, 0)]),
+      ...plan.round1.flatMap((t, i) => [pimg("1", i + 1, 0), pimg("1", i + 1, 1)]),
+      ...plan.round2.map((t, i) => pimg("2", i + 1, 0)),
       ...GFX_FILES.map(f => `${ASSETS}/gfx/${f}`),
-    ].map(f => f.startsWith(ASSETS) ? f : img(f));
+    ];
     S.bgLoad = Promise.all(files.map(src => new Promise(res => {
       const im = new Image(); im.onload = im.onerror = () => res(); im.src = src;
     })));
@@ -775,6 +775,9 @@
 
   /* ═══════════════════ HELPERS ═══════════════════ */
   const img = (f) => `${ASSETS}/${f}`;
+  // anti-cheat: faces stream through the session-bound proxy — the URL never
+  // reveals the filename or which face is AI (server resolves left/right)
+  const pimg = (r, t, p) => `${API}/img.php?s=${S.session}&r=${r}&t=${t}&p=${p}`;
   const rtTag = {
     get() { return (document.cookie.match(/aidtect_rt=(\w+)/) || [])[1] || ""; },
     ensure() { if (!this.get()) { const v = Math.random().toString(36).slice(2, 10); document.cookie = `aidtect_rt=${v};max-age=7776000;path=/;SameSite=Lax`; } return this.get(); },
@@ -1162,21 +1165,18 @@
         choices: [() => T("practice_go")],
         on_load: () => { scrollTop(); SoundFX.play("typewriter"); },  // music continues (auto-ducks on trials)
       });
-      const pPair = plan.practice.find(x => x.pair).pair;
-      const pSingle = plan.practice.find(x => x.single).single;
       if (!done.practice.has(1)) timeline.push({
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
           <div class="q-line">${T("q_which")}</div>`,
-        choices: pPair.ai_side === "left" ? [img(pPair.ai.file), img(pPair.real.file)] : [img(pPair.real.file), img(pPair.ai.file)],
+        choices: [pimg("practice", 1, 0), pimg("practice", 1, 1)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: () => { scrollTop(); },
         on_finish: (d) => {
           SoundFX.play("shutter");
           checkedSlide(d.response);
-          const chosen = pPair.ai_side === "left" ? (d.response === 0 ? pPair.ai.id : pPair.real.id) : (d.response === 0 ? pPair.real.id : pPair.ai.id);
-          saveTrial({ session_id: S.session, round: "practice", trial_index: 1, image_id: chosen, rt_ms: Math.round(d.rt) });
+          saveTrial({ session_id: S.session, round: "practice", trial_index: 1, pos: d.response, rt_ms: Math.round(d.rt) });
         },
         post_trial_gap: GAP,
       });
@@ -1184,13 +1184,13 @@
         type: jsPsychHtmlButtonResponse,
         stim: true,
         stimulus: () => `<div class="trial-top"><span class="case-mini">${T("brief_h")}</span></div>
-          <div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${img(pSingle.file)}">`,
+          <div class="q-line">${T("q_is_ai")}</div><img class="stim-single" src="${pimg("practice", 2, 0)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: () => { scrollTop(); },
         on_finish: (d) => {
           SoundFX.play("shutter");
           stampOverlay(d.response === 0 ? "ai" : "real");
-          saveTrial({ session_id: S.session, round: "practice", trial_index: 2, image_id: pSingle.id,
+          saveTrial({ session_id: S.session, round: "practice", trial_index: 2,
                       response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) });
         },
         post_trial_gap: GAP,
@@ -1222,11 +1222,11 @@
 
     // ── preload gate ──
     const files = [
-      ...plan.practice.flatMap(p => p.pair ? [p.pair.ai.file, p.pair.real.file] : [p.single.file]),
-      ...plan.round1.flatMap(t => [t.ai.file, t.real.file]),
-      ...plan.round2.map(t => t.file),
+      ...plan.practice.flatMap((t, i) => t.imgs === 2 ? [pimg("practice", i + 1, 0), pimg("practice", i + 1, 1)] : [pimg("practice", i + 1, 0)]),
+      ...plan.round1.flatMap((t, i) => [pimg("1", i + 1, 0), pimg("1", i + 1, 1)]),
+      ...plan.round2.map((t, i) => pimg("2", i + 1, 0)),
       ...GFX_FILES.map(f => `${ASSETS}/gfx/${f}`),
-    ].map(f => f.startsWith(ASSETS) ? f : img(f));
+    ];
     if (S.bgLoad) S.bgLoad.then(() => { S.bgDone = true; });
     timeline.push({
       timeline: [{
@@ -1246,7 +1246,7 @@
         stim: true,
         stimulus: () => `${trialHeader(T("case1_tag"), i + 1, 12)}
                          <div class="q-line">${T("q_which")}</div>`,
-        choices: t.ai_side === "left" ? [img(t.ai.file), img(t.real.file)] : [img(t.real.file), img(t.ai.file)],
+        choices: [pimg("1", i + 1, 0), pimg("1", i + 1, 1)],
         button_html: (src) => `<button class="pair-btn"><img src="${src}" alt="face"></button>`,
         on_load: showQuit,
         on_finish: (d) => {
@@ -1255,9 +1255,7 @@
           r1Played++;
           SoundFX.play("shutter");
           checkedSlide(d.response);   // ✓ CHECKED + paper slide — post-response, no correctness info
-          const chosen = t.ai_side === "left"
-            ? (d.response === 0 ? t.ai.id : t.real.id) : (d.response === 0 ? t.real.id : t.ai.id);
-          saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, image_id: chosen, rt_ms: Math.round(d.rt) })
+          saveTrial({ session_id: S.session, round: "1", trial_index: i + 1, pos: d.response, rt_ms: Math.round(d.rt) })
             .then((r) => { if (r && r.streak_ms) streakToast(r.streak_ms); });
           if (ms) milestoneToast(ms);   // progress toast — post-response only
         },
@@ -1313,7 +1311,7 @@
         stim: true,
         stimulus: () => `${trialHeader(T("case2_tag"), i + 1, 24)}
                          <div class="q-line">${T("q_is_ai")}</div>
-                         <img class="stim-single" src="${img(t.file)}">`,
+                         <img class="stim-single" src="${pimg("2", i + 1, 0)}">`,
         choices: [() => T("yes"), () => T("no")],
         on_load: showQuit,
         on_finish: (d) => {
@@ -1322,7 +1320,7 @@
           r2Played++;
           SoundFX.play("shutter");
           stampOverlay(d.response === 0 ? "ai" : "real");
-          saveTrial({ session_id: S.session, round: "2", trial_index: i + 1, image_id: t.id,
+          saveTrial({ session_id: S.session, round: "2", trial_index: i + 1,
                       response: d.response === 0 ? 1 : 0, rt_ms: Math.round(d.rt) })
             .then((r) => { if (r && r.streak_ms) streakToast(r.streak_ms); });
           if (ms) milestoneToast(ms);

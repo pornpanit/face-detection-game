@@ -23,7 +23,7 @@ try {
         $saved[$key][] = (int) $t['trial_index'];
     }
     json_out(['ok' => true, 'exists' => true, 'completed' => (int) $row['completed'] === 1,
-              'plan' => json_decode($row['plan'], true), 'saved' => $saved]);
+              'plan' => clientPlan(json_decode($row['plan'], true) ?: []), 'saved' => $saved]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);
 }

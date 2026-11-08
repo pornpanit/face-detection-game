@@ -32,6 +32,11 @@ try {
         if ($item === null) json_out(['ok' => false, 'error' => 'no_trial'], 400);
         if (isset($item['pair'])) {
             $p = $item['pair'];
+            if (array_key_exists('pos', $in) && ($in['pos'] === 0 || $in['pos'] === 1)) {
+                // position answer: 0 = left, 1 = right (display order comes from ai_side)
+                $imageId = ((int) $in['pos'] === 0) === ($p['ai_side'] === 'left')
+                    ? $p['ai']['id'] : $p['real']['id'];
+            }
             $isAi = ($p['ai']['id'] === $imageId);
             $type = $isAi ? 'gan' : 'real';                          // tapped face's type
             $model = $isAi ? ($p['ai']['model'] ?? '') : ($p['real']['model'] ?? '');
@@ -52,6 +57,11 @@ try {
         $item = $plan['round1'][$idx - 1] ?? null;
         if ($item === null) json_out(['ok' => false, 'error' => 'no_trial'], 400);
         $p = $item;
+        if (array_key_exists('pos', $in) && ($in['pos'] === 0 || $in['pos'] === 1)) {
+            // position answer: 0 = left, 1 = right (display order comes from ai_side)
+            $imageId = ((int) $in['pos'] === 0) === ($p['ai_side'] === 'left')
+                ? $p['ai']['id'] : $p['real']['id'];
+        }
         $isAi = ($p['ai']['id'] === $imageId);
         $isReal = ($p['real']['id'] === $imageId);
         if (!$isAi && !$isReal) json_out(['ok' => false, 'error' => 'image_not_in_trial'], 400);

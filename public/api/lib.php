@@ -193,3 +193,14 @@ function generate_plan(PDO $db): array {
     ];
     return $plan;
 }
+
+/* Client-safe plan: per-trial image COUNTS only — no filenames, no AI/real
+   labels, no ai_side. The client renders via api/img.php positions and never
+   learns which face is which. The full truth plan stays server-side. */
+function clientPlan(array $plan): array {
+    $c = ['practice' => [], 'round1' => [], 'round2' => []];
+    foreach ($plan['practice'] as $it) $c['practice'][] = ['imgs' => isset($it['pair']) ? 2 : 1];
+    foreach ($plan['round1'] as $it) $c['round1'][] = ['imgs' => 2];
+    foreach ($plan['round2'] as $it) $c['round2'][] = ['imgs' => 1];
+    return $c;
+}

@@ -48,7 +48,7 @@ try {
         if (str_starts_with((string) $e->getCode(), '23')) json_out(['ok' => false, 'error' => 'alias_taken'], 409);
         throw $e;
     }
-    json_out(['ok' => true, 'session_id' => $sid, 'plan' => $plan]);
+    json_out(['ok' => true, 'session_id' => $sid, 'plan' => clientPlan($plan)]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);
 }
