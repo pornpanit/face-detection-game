@@ -21,7 +21,8 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-VENV_PY = str((REPO.parent / "venv/bin/python").resolve())
+VENV_PY = str(REPO.parent / "venv/bin/python")   # NO .resolve(): the venv python is a SYMLINK
+#                                               # to the system interpreter — resolving it escapes the venv
 EXTRACT_ROOT = Path("/home/lab/face-detection/dataset_extract")
 MANIFEST = REPO / "public/assets/pool_manifest.csv"
 LOGFILE = REPO / "data/pipeline/overnight.log"
