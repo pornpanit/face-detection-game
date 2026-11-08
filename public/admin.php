@@ -126,12 +126,6 @@ foreach ($one("SELECT created_at::date::text AS d, EXTRACT(HOUR FROM created_at)
     $byHourDay[$r['d']][(int)$r['h']] = (int)$r['n'];
 $durations = $one("SELECT EXTRACT(EPOCH FROM (s.finished_at - s.created_at))::int secs
     FROM sessions s WHERE s.finished_at IS NOT NULL AND s.completed=1 AND s.is_test=0");
-$quits = $one("SELECT s.session_id,
-    COALESCE(MAX(CASE t.round WHEN 'practice' THEN 0 WHEN '1' THEN 1 WHEN '2' THEN 2 END), -1) furthest
-    FROM sessions s LEFT JOIN trials t ON t.session_id=s.session_id
-    WHERE s.finished_at IS NOT NULL AND s.completed=0 AND s.is_test=0 GROUP BY s.session_id");
-$quitBuckets = ['never answered'=>0,'practice'=>0,'round 1'=>0,'round 2'=>0];
-foreach ($quits as $q) { $k = ['never answered','practice','round 1','round 2'][$q['furthest']+1] ?? 'never'; $quitBuckets[$k]++; }
 $funnel = [
     ['started', (int)$tot['n'] - (int)$tot['test_hidden']],
     ['completed', (int)$tot['completed']],
@@ -505,7 +499,7 @@ footer{margin-top:34px;color:var(--muted);font-size:.75rem;text-align:center}
     </div>
     <?php endforeach; endif; ?>
   </div>
-  <div class="card"><h3>Where players quit</h3><?= bars(array_map(fn($k,$v)=>[$k,$v],array_keys($quitBuckets),$quitBuckets)) ?></div>
+
 </div>
 
 <!-- ═══ INVESTIGATION 1 ═══ -->
