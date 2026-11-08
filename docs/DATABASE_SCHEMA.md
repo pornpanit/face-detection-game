@@ -1,6 +1,6 @@
 # Database Schema — AI Detective
 
-**PostgreSQL 18** · Two isolated databases · 2026-11-06
+**PostgreSQL 18** · `facedetect` (research) + `facedetect_dev` (dev clone) · 2026-11-08
 
 ---
 
@@ -59,6 +59,8 @@
 ║  │     response       SMALLINT (0=real, 1=AI)     │                 ║
 ║  │     correct        SMALLINT (0|1)              │                 ║
 ║  │     rt_ms          INT (0–600,000)             │                 ║
+║  │     ai_position TEXT NULL (left|right)         │                 ║
+║  │     selected_position TEXT NULL (left|right)   │                 ║
 ║  │     created_at     TIMESTAMP                   │                 ║
 ║  │ UNIQUE(session_id, round, trial_index)         │  ← idempotent   ║
 ║  └────────────────────────────────────────────────┘                 ║
@@ -76,6 +78,11 @@
 ║  │     gender_conf   NUMERIC(4,3)                 │                 ║
 ║  │     role          TEXT (pool|practice)         │                 ║
 ║  │     phash         CHAR(16) (perceptual hash)   │                 ║
+║  │     age_est SMALLINT NULL (v3)                 │                 ║
+║  │     pose_yaw REAL NULL (v3)                    │                 ║
+║  │     pose_roll REAL NULL (v3)                   │                 ║
+║  │     emotion VARCHAR(16) NULL (v3)              │                 ║
+║  │     emotion_conf REAL NULL (v3)                │                 ║
 ║  │     last_used_at  TIMESTAMP NULL               │                 ║
 ║  └────────────────────────────────────────────────┘                 ║
 ║                                                                     ║
@@ -85,28 +92,6 @@
 ║              fk_trials_session, idx_image(image_id)                ║
 ║    images:   idx_cell(source,gender,role,last_used_at),            ║
 ║              idx_model(model,gender,role,last_used_at)             ║
-║                                                                     ║
-╚═════════════════════════════════════════════════════════════════════╝
-
-╔═════════════════════════════════════════════════════════════════════╗
-║  DATABASE: facedetect_prize (contacts — ISOLATED)                    ║
-║  Role: prize_admin · Credentials: separate from research,           ║
-║        physically cannot be queried by the game API                 ║
-╠═════════════════════════════════════════════════════════════════════╣
-║                                                                     ║
-║  ┌────────────────────────────────────────────────┐                 ║
-║  │  prize_contacts                                 │                 ║
-║  ├────────────────────────────────────────────────┤                 ║
-║  │ PK  id             BIGINT IDENTITY              │                 ║
-║  │     alias           VARCHAR(24) UNIQUE          │                 ║
-║  │     contact         VARCHAR(250)                │                 ║
-║  │     created_at      TIMESTAMP                   │                 ║
-║  └────────────────────────────────────────────────┘                 ║
-║                                                                     ║
-║  ⚠️  PRIVACY BY ARCHITECTURE:                                       ║
-║  The facedetect role has NO grants on facedetect_prize.             ║
-║  The prize_admin role has NO grants on facedetect.                  ║
-║  Research data and contact info can NEVER be joined.                ║
 ║                                                                     ║
 ╚═════════════════════════════════════════════════════════════════════╝
 ```
@@ -151,6 +136,8 @@
 | pair_image_id | VARCHAR(64) NULL | The OTHER face in the 2AFC pair (round 1 only) |
 | image_type | TEXT | real / gan / diffusion — of the image the player interacted with |
 | model | TEXT | Specific generator model (ffhq, sg1, sd15, etc.) |
+| ai_position | TEXT NULL | Which side the AI face was shown on — 'left'/'right' (R1 + practice pairs, server-derived from the plan's `ai_side`; NULL for singles — schema v4) |
+| selected_position | TEXT NULL | Which side the player tapped — 'left'/'right' (pairs only — schema v4) |
 | response | SMALLINT | 1 = chose AI / 0 = chose real |
 | correct | SMALLINT | 1 = correct / 0 = incorrect (computed SERVER-SIDE from the plan) |
 | rt_ms | INT | Response time in milliseconds (stimulus onset → answer) |
@@ -183,22 +170,10 @@ the end of `config/schema.v2.pg.sql` and are filled offline by
 `scripts/estimate_attributes.py` (YuNet + age CNN + EmotionFERPlus) — CNN estimates for
 research analysis, not ground truth; NULL = not estimated yet.
 
-### prize_contacts (ISOLATED database)
-
-| Column | Type | Description |
-|---|---|---|
-| id | BIGINT PK | Auto-increment |
-| alias | VARCHAR(24) UNIQUE | Player's codename (same as sessions.alias but NO FK — privacy isolation) |
-| contact | VARCHAR(250) | Phone / LINE / email |
-| created_at | TIMESTAMP | When the prize contact was submitted |
-
----
-
 ## Relationships
 
 ```
 sessions (1) ──→ (N) trials        [session_id FK]
-sessions (1) ──→ (0..1) prize_contacts  [via alias, NO FK — isolated DBs]
 images has NO FK to trials          [trials.image_id is a string reference,
                                      not a foreign key — allows the images
                                      table to be rebuilt without breaking
@@ -211,8 +186,7 @@ images has NO FK to trials          [trials.image_id is a string reference,
 
 - All API queries use **PDO prepared statements** (parameterized — SQL injection impossible)
 - Admin dashboard + CSV exports gated by a cookie derived from the admin password
-- The `facedetect` database role cannot read `facedetect_prize` and vice versa
 - No stored procedures or triggers (all logic in PHP)
 - Secrets stored in `/home/lab/face-detection/secrets/db_credentials.json` (root-owned)
 
-Generated: 2026-11-06 · Schema files: `config/schema.pg.sql` + `schema.v2.pg.sql` + `schema.pg-prize.sql`
+Generated: 2026-11-08 · Schema files: `config/schema.pg.sql` + `config/schema.v2.pg.sql`

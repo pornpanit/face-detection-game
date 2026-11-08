@@ -66,14 +66,18 @@ Written for everyone — early sections need no technical background; technical 
 
 ### Scoring — Detective Points (DP)
 
-| Event | DP |
-|---|---|
-| Each correct answer (×36) | +100 |
-| Every 3 consecutive correct | +50 |
-| Perfect case (no miss in one investigation) | +100 |
-| Complete an investigation (×2) | +200 |
-| Complete the entire mission | +300 |
-| **Maximum** | **5,000 DP** |
+All bonuses are computed **server-side** (`api/score.php` streak engine v4 —
+the client never sees correctness):
+
+| Event | DP | Max |
+|---|---|---|
+| Each correct answer (×36) | +100 | 3,600 |
+| Every 3 consecutive correct | +50 | 500 |
+| Each additional consecutive correct | +5 | 170 |
+| Perfect case (no miss in one investigation) | +100 each | 200 |
+| Complete an investigation (×2) | +200 | 400 |
+| Complete the entire mission | +130 | 130 |
+| **Maximum** | | **5,000 DP** |
 
 - **Ranks**: Rookie → Junior → Senior → Expert → **Master AI Detective**
 - **Achievements**: First Case, Second Case, Case Closed, Sharp Eyes (85%+ accuracy), Perfect Investigation (100%)
@@ -284,13 +288,13 @@ Encoding: yes/no = 1/0 · frequency = 0–4 · self-rating = 1–5. Matches the 
 curl http://127.0.0.1/api/health.php        # prod healthy? {"ok":true}
 curl http://127.0.0.1:8090/api/health.php   # dev healthy?
 curl http://127.0.0.1/api/version.json      # which commit + when deployed
-python3 scripts/e2e_session7.py             # 9-check end-to-end test (creates+deletes its own data)
+python3 scripts/e2e_session7.py             # 14-check end-to-end test (creates+deletes its own data)
 bash ../event_url.sh                        # all current public URLs
 ./deploy.sh all                             # dev → production (see §3)
 python3 ../make_qr.py                       # regenerate all QR codes after any restart
 ```
 
-Event-day essentials: run `make_qr.py` the same morning (quick-tunnel URL changed overnight) → print the primary QR big → admin → "🧪 hide test sessions" → keep the PC on. Full checklist: `docs/RUNBOOK.md`.
+Event-day essentials: run `make_qr.py` the same morning (quick-tunnel URL changed overnight) → print the primary QR big → admin → "🧪 hide test sessions" → keep the PC on.
 
 ## 10. Future directions
 
@@ -301,4 +305,4 @@ Event-day essentials: run `make_qr.py` the same morning (quick-tunnel URL change
 
 ---
 
-*Built in 26 development sessions over 8 days (Oct 29 – Nov 6, 2026), including a same-day migration from Azure to a single local PC (Nov 3) and the staging-flow + prize-removal hardening (Nov 6). Exact history: CHANGELOG.md · formal requirements: SPEC.md · operations: docs/RUNBOOK.md*
+*Built in 26 development sessions over 8 days (Oct 29 – Nov 6, 2026), including a same-day migration from Azure to a single local PC (Nov 3) and the staging-flow + prize-removal hardening (Nov 6). Exact history: CHANGELOG.md · formal requirements: SPEC.md*

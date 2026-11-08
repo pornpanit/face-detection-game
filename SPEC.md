@@ -1,6 +1,6 @@
 # AI Detective — System Specification
 
-**Version:** 26 · **Date:** 2026-11-06 · **Status:** Current
+**Version:** 27 · **Date:** 2026-11-08 · **Status:** Current
 **Format:** Openspec (SHALL requirements + WHEN/THEN scenarios)
 
 ---
@@ -69,7 +69,7 @@ After the final scored trial, the system SHALL ask whether the participant's ano
 After the consent question (if consented), the system SHALL present an 8-item AI-familiarity survey as tappable option buttons (one question per screen, auto-advance, frequency follow-ups appear only after "yes" answers).
 
 ### Requirement: Final Report
-The system SHALL present a final report showing: accuracy percentage (animated count-up), Detective Points with breakdown, play time (gameplay only, excluding survey), rank with stars, highest streak, streak bonus, achievement badges, a QR code, and save/share as an Instagram Story image (1080×1920). A gold prize callout SHALL appear if the score is ≥3,700 DP.
+The system SHALL present a final report showing: accuracy percentage (animated count-up), Detective Points with breakdown, play time (gameplay only, excluding survey), rank with stars, highest streak, streak bonus, achievement badges, a QR code, and save/share as an Instagram Story image (1080×1920). The prize callout SHALL be disabled (`PRIZES_ENABLED = false`, since 2026-11-07 — the game is public and no prizes are given); the 3,700 DP threshold SHALL remain displayed on the booth's live board.
 
 ### Requirement: Leaderboard
 After the final report, the system SHALL navigate to a leaderboard page showing all ranks (top-3 podium + paginated table, 10 per page), with the player's own row highlighted.
@@ -148,6 +148,9 @@ The system SHALL maintain a pool of 112,226 images across 9 generator models: ff
 
 ### Requirement: Session Trial Plan
 The server SHALL generate a model-stratified trial plan per session: 24 real + 24 AI images, gender-balanced, same-gender 2AFC pairs, GAN models cycling (one per model per round), diffusion models cycling (3 of 5 per round, no repeat within a player's plan). The client SHALL render the plan without modification.
+
+### Requirement: Pair Position Recording (schema v4)
+For round-1 and practice pair trials, the server SHALL derive and persist which side the AI-generated face was displayed on (`trials.ai_position`) and which side the player tapped (`trials.selected_position`) — values 'left'/'right', derived server-side from the session plan's `ai_side`, never client-declared. Single-face trials SHALL store NULL in both columns. Both columns SHALL be carried in research exports for position-bias analysis.
 
 ### Requirement: Image Reuse Policy
 The system SHALL prevent the same image from being shown to different players within a 30-minute window. When a cell's fresh supply is exhausted, the system SHALL silently widen to the whole source family — sessions SHALL never fail.

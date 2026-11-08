@@ -46,8 +46,8 @@ images resolve; 14/14 e2e checks pass on v5.1). Verdict cache: `data/pipeline/v5
 
 ### Practice set (separate, never scored)
 
-40 images (2 Female + 2 Male per model × 10 models) — fixed for all players,
-never reused in scored rounds.
+40 images (2 Female + 2 Male per AI model ×8, plus 4 Female + 4 Male real
+FFHQ) — fixed for all players, never reused in scored rounds.
 
 ### Gender imbalance note
 
@@ -78,11 +78,29 @@ Full source tars (470 GB) on the lab PC at `~/Desktop/dataset/`.
 
 ## Pipeline (unchanged across all pool versions)
 
+Every image passes through the same five stages, in order — all scripts live in `scripts/`:
+
+```mermaid
+flowchart TD
+    SRC["🗂️ Source tars — PreSocial dataset (470 GB)<br/>real: FFHQ 70,000 · AI: StyleGAN 1/2/3 · SD 1.5/2/3/XL · FLUX.1"]
+    S1["① SAMPLE — sample_candidates.py<br/>random sample per model × gender"]
+    S2["② LABEL — label_gender.py<br/>YuNet face detection + gender classifier<br/>keep confidence ≥ 0.70"]
+    S3["③ PROCESS — process_images.py<br/>768×768 LANCZOS · JPEG 80–150 KB<br/>pHash computed · corrupt dropped"]
+    S4{"④ QA v3 GATES — qa_pool.py"}
+    REJ["✗ rejected<br/>multi_face · face_too_small · off_center<br/>monochrome · turned · rolled · phash-dup"]
+    S5["⑤ ADMIT — select_pool.py<br/>every all-criteria passer"]
+    OUT["📋 pool_manifest.csv<br/>112,226 images · 9 models"]
+    GAME["🎮 session draw<br/>24 real + 24 AI · gender-balanced"]
+
+    SRC --> S1 --> S2 --> S3 --> S4
+    S4 -->|pass| S5
+    S4 -->|fail| REJ
+    S5 --> OUT --> GAME
 ```
-sample_candidates (per model×gender) → label_gender (YuNet + classifier ≥0.70)
-→ process_images (768×768 LANCZOS, JPEG 80–150KB, pHash dedup, corrupt filter)
-→ qa_pool v3 framing gates → select_pool → manifest CSV
-```
+
+The pool was originally built by `build_event_pool.py` (which chains these stages);
+the v5.0 / v5.1 expansions ran the same stages over the full source tars via
+`expand_pool_v5.py` and `expand_pool_v5_overnight.py` (idempotent, resumable).
 
 ### QA v3 framing gates
 
@@ -138,5 +156,5 @@ sample_candidates (per model×gender) → label_gender (YuNet + classifier ≥0.
 
 ---
 
-Generated: 2026-11-05 · pipeline: `scripts/build_event_pool.py` (sample → label →
+Generated: 2026-11-08 · pipeline: `scripts/build_event_pool.py` (sample → label →
 process → QA → select) · manifest: `public/assets/pool_manifest.csv`
