@@ -141,7 +141,12 @@ def main():
             run_model(model)
         except Exception as e:
             log(f"[{model}] FAILED: {e} — continuing with next model")
-    log("== all models done — now run scripts/expand_pool_v5.py to admit them ==")
+    log("== all models done — admitting new candidates via expand_pool_v5.py ==")
+    r = subprocess.run([VENV_PY, str(REPO / "scripts/expand_pool_v5.py")],
+                       cwd=REPO, capture_output=True, text=True)
+    with open(LOGFILE, "a") as f:
+        f.write(r.stdout + "\n" + r.stderr + "\n")
+    log("== overnight COMPLETE — pool admitted ==")
 
 
 if __name__ == "__main__":
