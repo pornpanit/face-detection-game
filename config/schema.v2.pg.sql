@@ -33,3 +33,14 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 ALTER TABLE trials ADD COLUMN IF NOT EXISTS model TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_image ON trials (image_id);
+
+-- v3 (2026-11-07): estimated face attributes for research analysis (age / head
+-- pose / expression), computed offline via OpenCV DNN — scripts/estimate_attributes.py.
+-- Approximate covariates, NOT ground truth. NULL = not estimated / no face found.
+-- Legacy psi column stays untouched (VARCHAR(4) too narrow for signed yaw values).
+
+ALTER TABLE images ADD COLUMN IF NOT EXISTS age_est      SMALLINT    NULL; -- est. age, bucket midpoint
+ALTER TABLE images ADD COLUMN IF NOT EXISTS pose_yaw     REAL        NULL; -- -1..+1, 0 = frontal
+ALTER TABLE images ADD COLUMN IF NOT EXISTS pose_roll    REAL        NULL; -- degrees
+ALTER TABLE images ADD COLUMN IF NOT EXISTS emotion      VARCHAR(16) NULL; -- dominant FERPlus class
+ALTER TABLE images ADD COLUMN IF NOT EXISTS emotion_conf REAL        NULL; -- softmax confidence 0..1
