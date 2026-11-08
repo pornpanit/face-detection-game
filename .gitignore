@@ -33,5 +33,8 @@ data/pipeline/
 .opencode/
 openspec/
 
+# lab-PC operations runbook — local only (removed from the public repo 2026-11-08)
+docs/RUNBOOK.md
+
 # deploy marker — production runtime artifact (written by deploy.sh, never commit)
 public/api/version.json
