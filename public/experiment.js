@@ -572,12 +572,13 @@
       </div>
 
       <div class="card-actions">
+        <button class="jspsych-btn board-btn" id="card-board">${T("see_board")}</button>
+      </div>
+      <div class="card-actions" style="margin-top:10px">
         <button class="jspsych-btn" id="card-save">${T("card_save")}</button>
         <button class="jspsych-btn jspsych-btn--secondary" id="card-share">${T("card_share")}</button>
       </div>
-      <p class="report-links" style="margin-top:18px;font-size:1.15rem">
-        <a class="plain" href="leaderboard.html?lang=${S.lang}">${T("see_board")}</a>
-      </p></div>`;
+    </div>`;
   }
 
   async function fillReport(finalize) {
@@ -661,6 +662,12 @@
     }
     el("card-save").onclick = () => saveReportImage();
     el("card-share").onclick = () => shareReportImage();
+    // board button = plain DOM (NOT a jsPsych choice) → stays clickable every time
+    el("card-board").onclick = async () => {
+      try { await flushOutbox(); } catch {}
+      clearCtx();
+      location.href = `leaderboard.html?lang=${S.lang}`;
+    };
   }
 
   /* ═══════════════════ DIU VISUAL KIT (inline SVG — no external assets) ═══════════════════ */
@@ -894,6 +901,17 @@
       MusicFX.play("complete", { loop: true });
       fillReport(false);
     };
+  }
+
+  /* Final report as plain DOM (not a jsPsych trial): jsPsych disables its
+     response buttons after one click — the board button must work every time,
+     including after returning from the leaderboard via the browser Back button. */
+  function finalReport() {
+    fullScreenCard(reportHTML());
+    scrollTop();
+    SoundFX.play("fanfare");
+    MusicFX.play("complete", { loop: true });
+    fillReport(true);
   }
 
   function resumeScreen(saved) {
@@ -1400,25 +1418,10 @@
 
     // ── prize contact flow removed (owner: not using; prizes given manually at booth) ──
 
-    // ── FINAL INVESTIGATION REPORT — the reward moment (every number comes from the server) ──
-    timeline.push({
-      type: jsPsychHtmlButtonResponse,
-      stimulus: reportHTML,
-      choices: [() => T("continue")],
-      on_load: async () => {
-        scrollTop();
-        SoundFX.play("fanfare");
-        MusicFX.play("complete", { loop: true });   // loops until the player continues
-        await fillReport(true);
-      },
-      on_finish: async () => {
-        await flushOutbox();
-        clearCtx();
-        location.href = `leaderboard.html?lang=${S.lang}`;   // straight to the board
-      },
-    });
+    // ── FINAL INVESTIGATION REPORT — rendered by finalReport() after the run
+    //    (plain DOM, not a jsPsych trial, so the board button never disables) ──
 
-    jsPsych.run(timeline).then(() => hideQuit());
+    jsPsych.run(timeline).then(() => { hideQuit(); finalReport(); });
   }
 
   startup();

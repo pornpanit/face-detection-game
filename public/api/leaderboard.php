@@ -43,12 +43,13 @@ try {
          LEFT JOIN bonuses b ON b.session_id = e.session_id
          GROUP BY e.session_id, e.alias, b.bonus, b.best
          HAVING COUNT(t.id) >= 30
-         ORDER BY dp DESC, COALESCE(b.best, 0) DESC, percent DESC, MAX(t.created_at) ASC
+         ORDER BY dp DESC, percent DESC, COALESCE(b.best, 0) DESC, MAX(t.created_at) ASC
          LIMIT 200")->fetchAll();
     $meta = $db->query(
         "SELECT COUNT(*) AS total,
                 SUM(CASE WHEN created_at >= CURRENT_DATE THEN 1 ELSE 0 END) AS today,
-                SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed
+                SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed,
+                SUM(CASE WHEN completed = 1 AND finished_at >= CURRENT_DATE THEN 1 ELSE 0 END) AS completed_today
          FROM sessions WHERE is_test = 0")->fetch();
     $top = $db->query(
         "SELECT MAX(pct) FROM (
@@ -61,6 +62,7 @@ try {
               'meta' => ['total' => (int) $meta['total'],
                          'today' => (int) ($meta['today'] ?? 0),
                          'completed' => (int) ($meta['completed'] ?? 0),
+                         'completed_today' => (int) ($meta['completed_today'] ?? 0),
                          'top_score' => $top === null ? 0 : (int) $top]]);
 } catch (PDOException $e) {
     json_out(['ok' => false, 'error' => 'db'], 500);

@@ -585,6 +585,10 @@ body.pin-continue #jspsych-html-button-response-stripe {
 /* keep both toggles OUT of the trial thumb-zone — hidden while questions are on screen */
 body.trial-mode #music-btn, body.trial-mode #mute-btn { display: none; }
 
+/* leaderboard button on the final report — smaller text than the big continue style */
+.jspsych-btn.board-btn { font-size: .9rem; padding: 10px 24px; text-decoration: none;
+  display: inline-block; text-align: center; }
+
 #quit-btn {
   position: fixed; top: 10px; right: 10px; z-index: 50;
   background: rgba(17, 28, 46, .92); color: var(--danger);
