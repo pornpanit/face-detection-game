@@ -57,6 +57,11 @@ images actually used) **plus a 2,210-image balanced top-up** of never-used pool
 images — nothing used in the event is excluded. Index file:
 [`pool.csv`](../data/pool_reference/pool.csv) (model, gender, `is_ai`,
 `was_used_in_event`, estimated attributes, usage stats, `zip_path`).
+Pair record: [`pairs.csv`](../data/pool_reference/pairs.csv) — one row per
+observed pair (4,847 scored R1 pairs + the fixed practice pair): occurrence
+counts, AI-side left/right, similarity measures (SFace embedding cosine,
+landmark-geometry distance, phash distance, age/emotion/pose gaps), and
+per-pair outcomes (`mean_correct`, `mean_rt`).
 
 | Model | Used F / M | Added F / M | Final F / M | Final total |
 |---|---:|---:|---:|---:|

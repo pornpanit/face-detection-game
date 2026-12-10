@@ -6,6 +6,9 @@
   2,210-image balanced top-up (real = AI = 9,570 · GAN = diffusion = 4,785 ·
   GAN models 1,595 each · seeded, `random_state=2026`) + `pool.csv` index
   (`is_ai`, `was_used_in_event`, attributes, usage stats)
+- `data/pool_reference/pairs.csv`: 4,848 observed pairs — occurrence + AI-side +
+  similarity (SFace embedding cosine, landmark geometry, phash, attribute gaps)
+  + outcomes (`mean_correct`, `mean_rt`)
 - README: collection totals (415 playthroughs · 389 completed · 369 consented ·
   15,076 trials, 2026-12-04 export) + reference-pool links + folder-map row
 - DATASET_REPORT: reference-pool section (used / added / final quota table)

@@ -97,7 +97,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 |---|---|
 | `public/` | Game (`experiment.js`, `strings.js`, `css/`), API (`api/`, PHP), admin, leaderboard, LIVE board, assets (faces/fonts/music/gfx) |
 | `scripts/` | Stimulus pipeline (`build_event_pool.py` + QA/label tools) + `e2e_session7.py` (14-check e2e) |
-| `data/pool_reference/` | 19,143-image reference pool (all event-used + balanced top-up, seed 2026) + `pool.csv` index |
+| `data/pool_reference/` | 19,143-image reference pool (all event-used + balanced top-up, seed 2026) + `pool.csv` index + `pairs.csv` pair record |
 | `config/` | `schema.pg.sql` + `schema.v2.pg.sql` (research schema: base + v3 attribute + v4 position columns) |
 | `docs/` | `DATABASE_SCHEMA.md`, `DATASET_REPORT.md` (pool sources, admission criteria, version history) |
 | Root | `SPEC.md` (formal spec), `REPORT.md` (narrative), `CHANGELOG.md` (exact timestamps), `README.md` (this file), `deploy.sh` |
@@ -138,9 +138,9 @@ session draw rules, and the full v1→v5.1 pool history:
 **[docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)**
 
 A **19,143-image reference pool** (every event-used image + a balanced top-up;
-real = AI, GAN = diffusion, seed 2026) committed with its `pool.csv` index:
-**[data/pool_reference/](data/pool_reference/)** — composition and criteria in
-[docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)
+real = AI, GAN = diffusion, seed 2026) committed with its `pool.csv` index and
+`pairs.csv` (pairing record + similarity): **[data/pool_reference/](data/pool_reference/)**
+— composition and criteria in [docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)
 
 ## License
 
