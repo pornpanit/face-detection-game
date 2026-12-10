@@ -1,6 +1,6 @@
 # Dataset Report — AI Detective
 
-**Pool v5.1** · verified against the deployed manifest · 2026-11-08
+**Pool v5.1** · verified against the deployed manifest · 2026-11-08 (re-verified 2026-12-11)
 
 ---
 
@@ -48,6 +48,33 @@ images resolve; 14/14 e2e checks pass on v5.1). Verdict cache: `data/pipeline/v5
 
 40 images (2 Female + 2 Male per AI model ×8, plus 4 Female + 4 Male real
 FFHQ) — fixed for all players, never reused in scored rounds.
+
+### Reference pool (2026-12-11) — [`data/pool_reference/`](../data/pool_reference/)
+
+**19,143 images** committed at `data/pool_reference/` (one folder per model +
+`practice/`): every image shown during the event (16,930 pool + the 3 practice
+images actually used) **plus a 2,210-image balanced top-up** of never-used pool
+images — nothing used in the event is excluded. Index file:
+[`pool.csv`](../data/pool_reference/pool.csv) (model, gender, `is_ai`,
+`was_used_in_event`, estimated attributes, usage stats, `zip_path`).
+
+| Model | Used F / M | Added F / M | Final F / M | Final total |
+|---|---:|---:|---:|---:|
+| ffhq | 3,914 / 4,776 | +871 / +9 | 4,785 / 4,785 | 9,570 |
+| sg1 | 794 / 797 | +4 / +0 | 798 / 797 | 1,595 |
+| sg2 | 795 / 800 | +0 / +0 | 795 / 800 | 1,595 |
+| sg3 | 796 / 795 | +4 / +0 | 800 / 795 | 1,595 |
+| sd15 | 430 / 477 | +58 / +0 | 488 / 477 | 965 |
+| sdxl | 217 / 478 | +7 / +263 | 224 / 741 | 965 |
+| sd21 | 189 / 480 | +1 / +294 | 190 / 774 | 964 |
+| sd3 | 141 / 470 | +1 / +314 | 142 / 784 | 926 |
+| flux | 102 / 479 | +0 / +384 | 102 / 863 | 965 |
+| **Total** | **7,378 / 9,552** | **+946 / +1,264** | **8,324 / 10,816** | **19,140** + 3 practice |
+
+real = AI = 9,570 · GAN = diffusion = 4,785 · GAN models equal (1,595 each) ·
+diffusion 965/965/964/926/965 (sd3 at its supply cap) · gender 1:1 for ffhq and
+GAN; diffusion stays Male-skewed (Female cells exhausted in the source pool).
+Seeded top-up (`random_state=2026`).
 
 ### Gender imbalance note
 
@@ -163,5 +190,5 @@ the v5.0 / v5.1 expansions ran the same stages over the full source tars via
 
 ---
 
-Generated: 2026-11-08 · pipeline: `scripts/build_event_pool.py` (sample → label →
-process → QA → select) · manifest: `public/assets/pool_manifest.csv`
+Generated: 2026-11-08 · updated 2026-12-11 · pipeline: `scripts/build_event_pool.py` (sample →
+label → process → QA → select) · manifest: `public/assets/pool_manifest.csv`

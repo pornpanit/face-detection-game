@@ -1,5 +1,15 @@
 # CHANGELOG — AI Detective project
 
+## 2026-12-11 — data/pool_reference: 19,143-image reference pool
+
+- `data/pool_reference/`: all 16,930 event-used pool images + 3 practice + a
+  2,210-image balanced top-up (real = AI = 9,570 · GAN = diffusion = 4,785 ·
+  GAN models 1,595 each · seeded, `random_state=2026`) + `pool.csv` index
+  (`is_ai`, `was_used_in_event`, attributes, usage stats)
+- README: collection totals (415 playthroughs · 389 completed · 369 consented ·
+  15,076 trials, 2026-12-04 export) + reference-pool links + folder-map row
+- DATASET_REPORT: reference-pool section (used / added / final quota table)
+
 ## 2026-11-08 — Publication cleanup: docs synced to code, license, screenshots, main branch
 
 - **Accuracy pass over all docs** — every number re-verified against the code, the
