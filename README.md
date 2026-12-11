@@ -110,7 +110,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
   · 369 research-consented · **15,076 trials** (14,256 scored)
 - **Live system**: stable, 14/14 e2e checks, production DB clean
 - **Staging flow v3**: edit `../dev-public` → test `:8090` → `./deploy.sh all` → prod (`../prod-public`, root-locked) — production only changes via deploy
-- **Pool**: 112,226 images / 9 models (ffhq 53,434 · sg1/sg2/3 ~17.4–17.7K each · diffusion 926–1,440 each; every all-criteria passer, no quotas) · reference pool: 19,143 images — Reference Pool v1.0 ([data/pool_reference/](data/pool_reference/))
+- **Pool**: 112,226 images / 9 models (ffhq 53,434 · sg1/sg2/3 ~17.4–17.7K each · diffusion 926–1,440 each; every all-criteria passer, no quotas) · **open house served from pool v4.1 (22,751, finalized 2026-11-06)** · reference pool: 19,143 images — Reference Pool v1.0 ([data/pool_reference/](data/pool_reference/))
 - **Scoring**: max 5,000 DP · prize threshold 3,700 DP (manual at booth) · replays allowed (repeat-tagged, `is_replay` in exports)
 
 ## Running it

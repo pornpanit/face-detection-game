@@ -49,6 +49,17 @@ images resolve; 14/14 e2e checks pass on v5.1). Verdict cache: `data/pipeline/v5
 40 images (2 Female + 2 Male per AI model ×8, plus 4 Female + 4 Male real
 FFHQ) — fixed for all players, never reused in scored rounds.
 
+### Runtime pool during data collection (verified 2026-12-11)
+
+Every session of the open house (7–9 Nov 2026, 246 playthroughs) drew
+**exclusively from pool v4.1 — 22,751 images, finalized 2026-11-06 17:18,
+the day before the event** (verified against the v4.1 manifest backup:
+10,662 distinct images drawn, zero out-of-pool draws). The v5.0/v5.1
+expansions (7–8 Nov) enlarged the on-disk pool files; images outside v4.1
+appear only in the follow-up collection (from 26 Nov, 158 sessions), after
+the expanded pool was ingested into the served table (112,226 by the
+2026-12-04 snapshot).
+
 ### Reference Pool v1.0 (2026-12-11) — [`data/pool_reference/`](../data/pool_reference/)
 
 **19,143 images** committed at `data/pool_reference/` (one folder per model +
