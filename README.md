@@ -97,7 +97,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
 |---|---|
 | `public/` | Game (`experiment.js`, `strings.js`, `css/`), API (`api/`, PHP), admin, leaderboard, LIVE board, assets (faces/fonts/music/gfx) |
 | `scripts/` | Stimulus pipeline (`build_event_pool.py` + QA/label tools) + `e2e_session7.py` (14-check e2e) |
-| `data/pool_reference/` | 19,143-image reference pool (all event-used + balanced top-up, seed 2026) + `pool.csv` index + `pairs.csv` pair record |
+| `data/pool_reference/` | 19,143-image balanced reference pool (Reference Pool v1.0, seed 2026) + `pool.csv` index |
 | `config/` | `schema.pg.sql` + `schema.v2.pg.sql` (research schema: base + v3 attribute + v4 position columns) |
 | `docs/` | `DATABASE_SCHEMA.md`, `DATASET_REPORT.md` (pool sources, admission criteria, version history) |
 | Root | `SPEC.md` (formal spec), `REPORT.md` (narrative), `CHANGELOG.md` (exact timestamps), `README.md` (this file), `deploy.sh` |
@@ -110,7 +110,7 @@ and 🔊 SFX toggles. Step indicator (● CASE 001 ──── ○ CASE 002) on
   · 369 research-consented · **15,076 trials** (14,256 scored)
 - **Live system**: stable, 14/14 e2e checks, production DB clean
 - **Staging flow v3**: edit `../dev-public` → test `:8090` → `./deploy.sh all` → prod (`../prod-public`, root-locked) — production only changes via deploy
-- **Pool**: 112,226 images / 9 models (ffhq 53,434 · sg1/sg2/3 ~17.4–17.7K each · diffusion 926–1,440 each; every all-criteria passer, no quotas) · reference pool: 19,143 images ([data/pool_reference/](data/pool_reference/))
+- **Pool**: 112,226 images / 9 models (ffhq 53,434 · sg1/sg2/3 ~17.4–17.7K each · diffusion 926–1,440 each; every all-criteria passer, no quotas) · reference pool: 19,143 images — Reference Pool v1.0 ([data/pool_reference/](data/pool_reference/))
 - **Scoring**: max 5,000 DP · prize threshold 3,700 DP (manual at booth) · replays allowed (repeat-tagged, `is_replay` in exports)
 
 ## Running it
@@ -137,10 +137,10 @@ SD 1.5/2/3/XL + FLUX.1), the admission criteria (QA v3 framing gates), the
 session draw rules, and the full v1→v5.1 pool history:
 **[docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)**
 
-A **19,143-image reference pool** (every event-used image + a balanced top-up;
-real = AI, GAN = diffusion, seed 2026) committed with its `pool.csv` index and
-`pairs.csv` (pairing record + similarity): **[data/pool_reference/](data/pool_reference/)**
-— composition and criteria in [docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)
+A **19,143-image balanced reference pool** (Reference Pool v1.0 — real = AI,
+GAN = diffusion, models equal within type, seed 2026) with its clean `pool.csv`
+index: **[data/pool_reference/](data/pool_reference/)** — composition, criteria,
+and provenance in [docs/DATASET_REPORT.md](docs/DATASET_REPORT.md)
 
 ## License
 

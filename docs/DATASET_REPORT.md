@@ -1,6 +1,6 @@
 # Dataset Report — AI Detective
 
-**Pool v5.1** · verified against the deployed manifest · 2026-11-08 (re-verified 2026-12-11)
+**Pool v5.1** · verified against the deployed manifest · 2026-11-08
 
 ---
 
@@ -49,19 +49,13 @@ images resolve; 14/14 e2e checks pass on v5.1). Verdict cache: `data/pipeline/v5
 40 images (2 Female + 2 Male per AI model ×8, plus 4 Female + 4 Male real
 FFHQ) — fixed for all players, never reused in scored rounds.
 
-### Reference pool (2026-12-11) — [`data/pool_reference/`](../data/pool_reference/)
+### Reference Pool v1.0 (2026-12-11) — [`data/pool_reference/`](../data/pool_reference/)
 
 **19,143 images** committed at `data/pool_reference/` (one folder per model +
-`practice/`): every image shown during the event (16,930 pool + the 3 practice
-images actually used) **plus a 2,210-image balanced top-up** of never-used pool
-images — nothing used in the event is excluded. Index file:
-[`pool.csv`](../data/pool_reference/pool.csv) (model, gender, `is_ai`,
-`was_used_in_event`, estimated attributes, usage stats, `zip_path`).
-Pair record: [`pairs.csv`](../data/pool_reference/pairs.csv) — one row per
-observed pair (4,847 scored R1 pairs + the fixed practice pair): occurrence
-counts, AI-side left/right, similarity measures (SFace embedding cosine,
-landmark-geometry distance, phash distance, age/emotion/pose gaps), and
-per-pair outcomes (`mean_correct`, `mean_rt`).
+`practice/`): the 16,930 pool images drawn during the event plus a 2,210-image
+balanced top-up, selected with seed 2026. Index file:
+[`pool.csv`](../data/pool_reference/pool.csv) — image identity, model, gender,
+`is_ai`, and estimated attributes only (no usage data).
 
 | Model | Used F / M | Added F / M | Final F / M | Final total |
 |---|---:|---:|---:|---:|
@@ -79,7 +73,9 @@ per-pair outcomes (`mean_correct`, `mean_rt`).
 real = AI = 9,570 · GAN = diffusion = 4,785 · GAN models equal (1,595 each) ·
 diffusion 965/965/964/926/965 (sd3 at its supply cap) · gender 1:1 for ffhq and
 GAN; diffusion stays Male-skewed (Female cells exhausted in the source pool).
-Seeded top-up (`random_state=2026`).
+Seeded top-up (`random_state=2026`). Image files are unchanged since pool
+v5.1 (2026-11-08); the reference selection derives from the frozen
+2026-12-04 research snapshot and is fully reproducible.
 
 ### Gender imbalance note
 
@@ -195,5 +191,5 @@ the v5.0 / v5.1 expansions ran the same stages over the full source tars via
 
 ---
 
-Generated: 2026-11-08 · updated 2026-12-11 · pipeline: `scripts/build_event_pool.py` (sample →
+Generated: 2026-11-08 · pipeline: `scripts/build_event_pool.py` (sample →
 label → process → QA → select) · manifest: `public/assets/pool_manifest.csv`
