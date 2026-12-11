@@ -149,6 +149,9 @@ The system SHALL maintain a pool of 112,226 images across 9 generator models: ff
 ### Requirement: Session Trial Plan
 The server SHALL generate a model-stratified trial plan per session: 24 real + 24 AI images, gender-balanced, same-gender 2AFC pairs, GAN models cycling (one per model per round), diffusion models cycling (3 of 5 per round, no repeat within a player's plan). The client SHALL render the plan without modification.
 
+### Requirement: Similarity-Matched Pairing (schema v5 — design upgrade, 2026-12-11; NOT deployed during the 2026-11-07→09 data collection, which used uniformly random pairing)
+The system SHALL support similarity-matched 2AFC pairing: for each Round-1 AI image, the server SHALL claim its most similar window-eligible same-gender real image — via the `pair_candidates` table (top-N same-gender real images per AI image, ranked by SFace embedding cosine; populated offline by `scripts/build_pair_candidates.py`) — as the real half of its pair, trying candidates in rank order with the same race-safe guarded claim as the random draw. When no candidate is claimable — or the table is missing or empty — the system SHALL fall back to random ffhq claims, so session generation never fails. `ai_side` SHALL remain a 50/50 server-side coin flip per pair; R2 singles and the fixed practice pair are unaffected.
+
 ### Requirement: Pair Position Recording (schema v4)
 For round-1 and practice pair trials, the server SHALL derive and persist which side the AI-generated face was displayed on (`trials.ai_position`) and which side the player tapped (`trials.selected_position`) — values 'left'/'right', derived server-side from the session plan's `ai_side`, never client-declared. Single-face trials SHALL store NULL in both columns. Both columns SHALL be carried in research exports for position-bias analysis.
 

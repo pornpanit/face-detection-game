@@ -116,6 +116,55 @@ function claim_cell(PDO $db, string $source, string $model, string $gender, int 
 }
 
 /**
+ * Similarity-matched real claiming (schema v5, 2026-12-11): for each AI image,
+ * claim its most-similar window-eligible same-gender REAL image — top
+ * pair_candidates by rank, race-safe guarded claim per candidate (a candidate
+ * already taken by a concurrent player simply falls through to the next).
+ * AIs whose candidates are all taken or absent fall back to random ffhq
+ * claims via claim_cell; a missing/empty table degrades to pure random
+ * pairing — session generation never fails. Returns one real row
+ * (image_id, file, psi, source, model) per AI index.
+ * All 2026-11-07→12-03 sessions used the fallback (random pairing).
+ */
+function claim_matched_reals(PDO $db, array $ai, string $gender): array {
+    $win = (int) cfg()['window_minutes'];
+    $out = array_fill(0, count($ai), null);
+    $cand = null;
+    try {
+        // existence check (not exception-driven): a missing table must not
+        // abort a surrounding transaction — degrade to the random fallback
+        if ($db->query("SELECT to_regclass('pair_candidates') IS NOT NULL")->fetchColumn()) {
+            $cand = $db->prepare("SELECT real_image_id FROM pair_candidates
+                                  WHERE ai_image_id = ? ORDER BY rank LIMIT 20");
+        }
+    } catch (PDOException $e) { $cand = null; }
+    if ($cand !== null) {
+        $claim = $db->prepare("UPDATE images SET last_used_at = NOW()
+                               WHERE image_id = ? AND role = 'pool' AND source = 'real'
+                                 AND gender = ?
+                                 AND (last_used_at IS NULL OR last_used_at < NOW() - make_interval(mins => $win))");
+        $row = $db->prepare("SELECT image_id, file, psi, source, model FROM images WHERE image_id = ?");
+        foreach ($ai as $i => $a) {
+            $cand->execute([$a['image_id']]);
+            foreach ($cand->fetchAll(PDO::FETCH_COLUMN) as $rid) {
+                $claim->execute([$rid, $gender]);
+                if ($claim->rowCount() === 1) {
+                    $row->execute([$rid]);
+                    $r = $row->fetch();
+                    if ($r) { $out[$i] = $r; break; }
+                }
+            }
+        }
+    }
+    $missing = array_keys($out, null);
+    if ($missing) {
+        $fill = claim_cell($db, 'real', 'ffhq', $gender, count($missing));
+        foreach ($missing as $i) $out[$i] = array_shift($fill) ?? $out[$i];
+    }
+    return $out;
+}
+
+/**
  * Build a full trial plan (same for storage and for the client; client gets
  * file URLs, truth values live server-side only in the plan stored on the
  * session row — correctness is always computed here at save time).
@@ -123,6 +172,10 @@ function claim_cell(PDO $db, string $source, string $model, string $gender, int 
  * each of sg1/sg2/sg3 per round (shuffled); diffusion = 3 of the 5 models per
  * round, cycling so a model never repeats until the whole family has been
  * used within that player's plan. Every item carries type + model.
+ * Pairing (schema v5): each AI image CLAIMS its most-similar window-eligible
+ * same-gender real image (pair_candidates, by rank; race-safe) as the real
+ * half of its pair — falls back to random ffhq claims when no candidate is
+ * claimable.
  */
 function generate_plan(PDO $db): array {
     $rnd = fn() => (bool) random_int(0, 1);
@@ -142,18 +195,23 @@ function generate_plan(PDO $db): array {
 
         // ---- Round 1: 12 same-gender pairs (6 M + 6 F). Per gender:
         //      real 6 (ffhq), 3 GAN (one per model), 3 diffusion (cycled).
-        $real = claim_cell($db, 'real', 'ffhq', $g, 6);
+        //      Pairing (schema v5): each AI image CLAIMS its most-similar
+        //      window-eligible same-gender real (pair_candidates, by rank);
+        //      unmatched AIs fall back to random ffhq claims.
         $ai = [];
         foreach ($ganR1 as $m) $ai = array_merge($ai, claim_cell($db, 'gan', $m, $g, 1));
         foreach ($diffR1 as $m) $ai = array_merge($ai, claim_cell($db, 'diffusion', $m, $g, 1));
         shuffle($ai);
+        $realFor = claim_matched_reals($db, $ai, $g);
         foreach ($ai as $i => $aimg) {
+            $rimg = $realFor[$i] ?? null;
+            if ($rimg === null) continue;               // cannot happen (counts match)
             $plan['round1'][] = [
                 'gender' => $g,
                 'ai'    => ['id' => $aimg['image_id'], 'file' => $aimg['file'],
                             'type' => $aimg['source'], 'model' => $aimg['model']],
-                'real'  => ['id' => $real[$i]['image_id'], 'file' => $real[$i]['file'],
-                            'type' => 'real', 'model' => $real[$i]['model']],
+                'real'  => ['id' => $rimg['image_id'], 'file' => $rimg['file'],
+                            'type' => 'real', 'model' => $rimg['model']],
                 'ai_side' => $rnd() ? 'left' : 'right',
             ];
         }
